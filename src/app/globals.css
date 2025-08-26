@@ -1,26 +1,59 @@
 @import "tailwindcss";
 
 :root {
+  /* TiketQ Brand Colors from Figma */
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #000000;
+  --primary-blue: #4267B2;
+  --orange-accent: #FF5A00;
+  --gray-border: #707070;
+  --gray-text: rgba(0, 0, 0, 0.6);
+  --light-gray-bg: rgba(249, 249, 249, 0.909804);
+  --blue-opacity: rgba(66, 103, 178, 0.05);
+  --orange-opacity: rgba(255, 90, 0, 0.988235);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-primary-blue: var(--primary-blue);
+  --color-orange-accent: var(--orange-accent);
+  --color-gray-border: var(--gray-border);
+  --color-gray-text: var(--gray-text);
+  --color-light-gray-bg: var(--light-gray-bg);
+  --color-blue-opacity: var(--blue-opacity);
+  --color-orange-opacity: var(--orange-opacity);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+}
+
+/* Custom utility classes for TiketQ design */
+.text-segoe {
+  font-family: 'Segoe UI', sans-serif;
+}
+
+.bg-primary-blue {
+  background-color: var(--primary-blue);
+}
+
+.bg-orange-accent {
+  background-color: var(--orange-accent);
+}
+
+.text-primary-blue {
+  color: var(--primary-blue);
+}
+
+.text-orange-accent {
+  color: var(--orange-accent);
+}
+
+.border-gray-border {
+  border-color: var(--gray-border);
 }
