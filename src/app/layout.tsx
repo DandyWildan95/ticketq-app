@@ -27,7 +27,9 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        {children}
+        <div className="w-screen flex min-h-screen flex-col bg-gradient-to-r from-[#3D5A87] from-0% via-[#4A6EA5] via-55% to-[#2C67BF] to-100%">
+          <div className="container max-w-5xl mx-auto flex-1">{children}</div>
+        </div>
       </body>
     </html>
   );
