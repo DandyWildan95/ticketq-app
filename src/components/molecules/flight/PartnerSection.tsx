@@ -9,7 +9,7 @@ const PartnerSection = () => {
         <div className="flex flex-col items-center ">
           <h3 className="text-lg font-semibold">Airlines Partners</h3>
           <p className="text-sm text-[#131313]">
-            Domestic & Internarional Airlines Partners
+            Domestic & International Airlines Partners
           </p>
           <div className="flex justify-center">
             <Image src={Airlines1} alt={"farmmerce-icon"} height={282} />
