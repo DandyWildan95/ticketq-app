@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -85,7 +84,9 @@ const HeroActionSection = () => {
                         <FormItem>
                           <FormControl>
                             <span className="text-[#757575] border border-[#2C67BF] bg-[#FFFFFF] rounded-lg px-4 py-2 flex flex-col gap-0">
-                              <p className="text-xs">Departure</p>
+                              <FormLabel className="text-xs">
+                                Departure
+                              </FormLabel>
                               <Input
                                 className="bg-transparent px-0 focus-visible:ring-0 focus-visible:ring-offset-0 border-none py-0 shadow-none"
                                 placeholder="Select Departure"
@@ -104,7 +105,9 @@ const HeroActionSection = () => {
                         <FormItem>
                           <FormControl>
                             <span className="text-[#757575] border border-[#2C67BF] bg-[#FFFFFF] rounded-lg px-4 py-2 flex flex-col gap-0">
-                              <p className="text-xs">Destination</p>
+                              <FormLabel className="text-xs">
+                                Destination
+                              </FormLabel>
                               <Input
                                 className="bg-transparent px-0 focus-visible:ring-0 focus-visible:ring-offset-0 border-none py-0 shadow-none"
                                 placeholder="Select Destination"
