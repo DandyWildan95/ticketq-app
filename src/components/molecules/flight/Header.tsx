@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 
 const Header = () => {
   return (
-    <header className="flex justify-center">
+    <header className="absolute top-0 left-0 right-0 flex justify-center">
       <div className="w-4xl bg-[#4267B2] rounded-b-2xl py-4 flex items-center justify-between">
         <div className="flex gap-2 items-center px-4">
           <Menu className="ml-2 shrink-0 text-white" />
