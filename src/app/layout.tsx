@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import Header from "@/components/molecules/Header";
+import Footer from "@/components/molecules/Footer";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -27,8 +29,10 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <div className="w-screen flex min-h-screen flex-col bg-gradient-to-r from-[#3D5A87] from-0% via-[#4A6EA5] via-55% to-[#2C67BF] to-100%">
-          <div className="container max-w-5xl mx-auto flex-1">{children}</div>
+        <div className="flex flex-col min-h-screen max-w-7xl mx-auto">
+          <Header />
+          <div className="flex-grow">{children}</div>
+          <Footer />
         </div>
       </body>
     </html>
