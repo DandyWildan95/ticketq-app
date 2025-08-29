@@ -21,7 +21,7 @@ const Header = () => {
   return (
     <header className="flex bg-gradient-to-r from-[#3D5A87] from-0% via-[#4A6EA5] via-55% to-[#2C67BF] to-100% px-6 justify-between h-16 items-center">
       <Image src={IconTiketQ} alt={"farmmerce-icon"} width={35} />
-      <Menubar className="text-white bg-transparent border-none gap-4">
+      <Menubar className="text-gray-100 bg-transparent border-none gap-4">
         <div className="flex">
           <MenubarMenu>
             <MenubarTrigger>Book a Trip</MenubarTrigger>
@@ -118,7 +118,7 @@ const Header = () => {
           </Button>
           <Button
             variant="outline"
-            className="h-8 text-gray-200 bg-stone-900 border-stone-900 text-xs"
+            className="h-8 text-gray-100 bg-stone-900 border-stone-900 text-xs"
           >
             Register
           </Button>
