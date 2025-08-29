@@ -5,6 +5,7 @@ import { BookingData, PriceData, PaymentMethod } from '../../types/booking';
 import PesanSection from './steps/PesanSection';
 import ReviewSection from './steps/ReviewSection';
 import BayarSection from './steps/BayarSection';
+import WaitingVerificationSection from './steps/WaitingVerificationSection';
 import ETiketSection from './steps/ETiketSection';
 
 const BookingFlow: React.FC = () => {
@@ -131,8 +132,19 @@ const BookingFlow: React.FC = () => {
       );
     }
 
-    // Step 9: E-Tiket
+    // Step 9: Waiting Payment Verification
     if (currentStep === 9) {
+      return (
+        <WaitingVerificationSection
+          bookingData={bookingData}
+          onStepChange={setCurrentStep}
+          renderFooter={renderFooter}
+        />
+      );
+    }
+
+    // Step 10: E-Tiket
+    if (currentStep === 10) {
       return (
         <ETiketSection
           bookingData={bookingData}

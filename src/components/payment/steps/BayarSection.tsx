@@ -436,19 +436,7 @@ const BayarSection: React.FC<BayarSectionProps> = ({
               </div>
 
               {/* Submit Button */}
-              <div className="text-center space-y-3">
-                <button 
-                  className="bg-green-500 text-white px-8 py-3 rounded-lg font-semibold hover:bg-green-600 transition-colors w-full"
-                  onClick={() => onStepChange(7)}
-                >
-                  Simulasi Pembayaran Berhasil
-                </button>
-                <button 
-                  className="bg-red-500 text-white px-8 py-3 rounded-lg font-semibold hover:bg-red-600 transition-colors w-full"
-                  onClick={() => onStepChange(8)}
-                >
-                  Simulasi Pembayaran Gagal
-                </button>
+              <div className="text-center">
                 <button 
                   className={`px-8 py-3 rounded-lg font-semibold transition-colors w-full ${
                     uploadedFile 
@@ -544,33 +532,62 @@ const BayarSection: React.FC<BayarSectionProps> = ({
                   <h2 className="text-2xl font-bold mb-4" style={{color: '#4267B2'}}>Dana</h2>
                   <p className="text-lg font-medium mb-4" style={{color: '#4267B2'}}>Mohon Transfer Ke</p>
                   
-                  {/* Input Nomor DANA */}
+                  {/* Detail Pembayaran DANA */}
                   <div className="border-2 border-gray-200 rounded-xl p-8 mb-8 bg-gray-50">
                     <div className="space-y-6">
-                      <div className="mb-4">
-                        <label className="block text-base font-semibold mb-2" style={{color: '#4267B2'}}>Masukkan Nomor DANA Anda</label>
-                        <input
-                          type="tel"
-                          value={phoneNumber}
-                          onChange={(e) => onPhoneNumberChange(e.target.value)}
-                          placeholder="Contoh: 081234567890"
-                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-black"
-                        />
-                      </div>
+                      <div className="grid grid-cols-2 gap-8">
+                         <div>
+                            <label className="block text-sm font-medium text-gray-600 mb-1">No. Dana</label>
+                            <div className="text-lg font-bold text-black">0812453668</div>
+                            <button 
+                              className="text-blue-600 text-sm hover:underline mt-1"
+                              onClick={() => {
+                                navigator.clipboard.writeText('0812453668');
+                                alert('Nomor DANA berhasil disalin!');
+                              }}
+                            >
+                              Copy
+                            </button>
+                          </div>
+                          <div></div>
+                       </div>
                       
-                      <div className="bg-blue-50 p-4 rounded-lg">
-                        <h4 className="font-semibold text-base mb-3" style={{color: '#4267B2'}}>Detail Pembayaran DANA</h4>
-                        <div className="space-y-2 text-sm">
-                          <div className="flex justify-between">
-                            <span className="text-gray-700">Merchant:</span>
-                            <span className="text-black font-medium">TiketQ</span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-gray-700">Total Pembayaran:</span>
-                            <span className="text-black font-bold">{formatCurrency(priceData.total)}</span>
-                          </div>
+                      <div className="grid grid-cols-2 gap-8">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-600 mb-1">Nama Penerima</label>
+                          <div className="text-lg font-bold text-black">Quetiket</div>
                         </div>
+                        <div>
+                           <label className="block text-sm font-medium text-gray-600 mb-1">Jumlah Transfer</label>
+                           <div className="text-lg font-bold text-black">{formatCurrency(priceData.total)}</div>
+                           <button 
+                             className="text-blue-600 text-sm hover:underline mt-1"
+                             onClick={() => {
+                               navigator.clipboard.writeText(priceData.total.toString());
+                               alert('Jumlah transfer berhasil disalin!');
+                             }}
+                           >
+                             Copy
+                           </button>
+                         </div>
                       </div>
+                    </div>
+                  </div>
+                  
+                  {/* Konfirmasi Pembayaran */}
+                  <div className="mb-8">
+                    <h3 className="text-xl font-bold mb-4 text-black">Anda Sudah Membayar ?</h3>
+                    <div className="border border-gray-300 rounded p-6 bg-gray-50">
+                      <p className="text-gray-700 italic mb-4">Once your payment is confirmed, we will send flights to your email address</p>
+                      <button 
+                         className="bg-orange-600 text-white px-8 py-3 rounded font-semibold hover:bg-orange-700"
+                         onClick={() => {
+                           onPaymentMethodChange('dana');
+                           onStepChange(9); // Go to Waiting Payment Verification
+                         }}
+                       >
+                         Already Payment
+                       </button>
                     </div>
                   </div>
 
@@ -599,49 +616,7 @@ const BayarSection: React.FC<BayarSectionProps> = ({
                     </div>
                   </div>
                   
-                  <div className="text-center">
-                    <button 
-                      className="bg-orange-600 text-white px-12 py-3 rounded font-semibold hover:bg-orange-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
-                      disabled={!phoneNumber || isProcessing}
-                      onClick={() => {
-                        if (!phoneNumber) {
-                          alert('Silakan masukkan nomor DANA Anda');
-                          return;
-                        }
-                        
-                        if (phoneNumber.length < 10) {
-                          alert('Nomor DANA harus minimal 10 digit');
-                          return;
-                        }
-                        
-                        onPaymentMethodChange('dana');
-                        onProcessingChange(true);
-                        
-                        // Simulasi proses pembayaran DANA
-                        setTimeout(() => {
-                          onProcessingChange(false);
-                          // Simulasi kemungkinan berhasil/gagal (90% berhasil)
-                          const isSuccess = Math.random() > 0.1;
-                          if (isSuccess) {
-                            onStepChange(7); // Payment Success
-                          } else {
-                            onStepChange(8); // Payment Failed
-                          }
-                        }, 3000);
-                      }}
-                    >
-                      {isProcessing ? 'Memproses Pembayaran...' : 'Bayar Sekarang'}
-                    </button>
-                    
-                    {isProcessing && (
-                      <div className="mt-4">
-                        <div className="flex items-center justify-center space-x-2">
-                          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-orange-600"></div>
-                          <span className="text-gray-600">Sedang memproses pembayaran DANA...</span>
-                        </div>
-                      </div>
-                    )}
-                  </div>
+
                 </div>
                 
                 {/* Order Details */}
@@ -736,7 +711,7 @@ const BayarSection: React.FC<BayarSectionProps> = ({
               
               <button 
                 className="bg-orange-500 text-white px-8 py-3 rounded-lg font-semibold hover:bg-orange-600 transition-colors"
-                onClick={() => onStepChange(9)}
+                onClick={() => onStepChange(10)}
               >
                 Cek e-ticket
               </button>
