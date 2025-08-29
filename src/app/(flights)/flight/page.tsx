@@ -1,7 +1,7 @@
-import FerryTicketDashboard from "@/components/organisms/FerryTicketDashboard";
+import FlightTicketDashboard from "@/components/organisms/FlightTicketDashboard";
 
 const Flight = () => {
-  return <FerryTicketDashboard />;
+  return <FlightTicketDashboard />;
 };
 
 export default Flight;

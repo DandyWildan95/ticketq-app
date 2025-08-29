@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "@/app/globals.css";
-import Header from "@/components/molecules/ferrys/Header";
-import Footer from "@/components/molecules/ferrys/Footer";
+import Header from "@/components/molecules/flight/Header";
+import Footer from "@/components/molecules/flight/Footer";
 
 export const metadata: Metadata = {
   title: "Create Next App",
