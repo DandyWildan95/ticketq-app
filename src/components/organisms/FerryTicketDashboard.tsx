@@ -1,6 +1,6 @@
-import HeroAction from "../molecules/HeroActionSection";
-import CarouselSection from "../molecules/CarouselSection";
-import FerryPartnerSection from "../molecules/FerryPartnerSection";
+import HeroAction from "../molecules/ferrys/HeroActionSection";
+import CarouselSection from "../molecules/ferrys/CarouselSection";
+import FerryPartnerSection from "../molecules/ferrys/FerryPartnerSection";
 const FerryTicketDashboard = () => {
   return (
     <div className="flex flex-col">

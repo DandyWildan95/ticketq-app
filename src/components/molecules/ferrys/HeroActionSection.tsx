@@ -3,7 +3,7 @@ import { useState } from "react";
 import FerrysBanner from "@/assets/ferrys-banner.webp";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import OneWayTripForm from "@/components/molecules/ heroFormSection/OneWayTripForm";
+import OneWayTripForm from "@/components/molecules/ferrys/ heroFormSection/OneWayTripForm";
 import RoundTripForm from "./ heroFormSection/RoundTripForm";
 
 const NavFormSection = [
