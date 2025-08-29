@@ -1,8 +1,10 @@
 import HeroAction from "../molecules/HeroActionSection";
+import CarouselSection from "../molecules/CarouselSection";
 const FerryTicketDashboard = () => {
   return (
-    <div>
+    <div className="flex flex-col">
       <HeroAction />
+      <CarouselSection />
     </div>
   );
 };
