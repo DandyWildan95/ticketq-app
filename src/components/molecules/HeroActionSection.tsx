@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import HeroBanner from "@/app/assets/hero-banner.webp";
+import FerrysBanner from "@/app/assets/ferrys-banner.webp";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import OneWayTripForm from "@/components/molecules/ heroFormSection/OneWayTripForm";
@@ -22,7 +22,7 @@ const HeroActionSection = () => {
   return (
     <div className="w-full h-full relative flex">
       <Image
-        src={HeroBanner}
+        src={FerrysBanner}
         alt="instagram"
         className="w-screen max-h-[34rem] object-cover object-left"
       />
