@@ -4,7 +4,7 @@ const CarouselImages = [
   { id: 3, image: "", title: "" },
   { id: 4, image: "", title: "" },
 ];
-import ImagePotrait from "@/app/assets/image-potrait.svg";
+import ImagePotrait from "@/assets/image-potrait.svg";
 import Image from "next/image";
 
 const CarouselSection = () => {

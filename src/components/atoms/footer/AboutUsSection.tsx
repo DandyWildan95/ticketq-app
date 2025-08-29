@@ -1,7 +1,7 @@
 import Image from "next/image";
-import IconFacebook from "@/app/assets/ic-social-facebook@4x.svg";
-import IconTwitter from "@/app/assets/ic-social-twitter@4x.svg";
-import IconInstagram from "@/app/assets/ic-social-instagram@4x.svg";
+import IconFacebook from "@/assets/ic-social-facebook@4x.svg";
+import IconTwitter from "@/assets/ic-social-twitter@4x.svg";
+import IconInstagram from "@/assets/ic-social-instagram@4x.svg";
 const AboutUsSection = () => {
   return (
     <div className="flex flex-col items-center gap-4">

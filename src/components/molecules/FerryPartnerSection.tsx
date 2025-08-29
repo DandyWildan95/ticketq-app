@@ -4,7 +4,7 @@ const PartnerImages = [
   { id: 3, image: "", title: "" },
   { id: 4, image: "", title: "" },
 ];
-import ImageSquare from "@/app/assets/image-square.svg";
+import ImageSquare from "@/assets/image-square.svg";
 import Image from "next/image";
 const FerryPartnerSection = () => {
   return (

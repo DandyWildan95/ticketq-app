@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import FerrysBanner from "@/app/assets/ferrys-banner.webp";
+import FerrysBanner from "@/assets/ferrys-banner.webp";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import OneWayTripForm from "@/components/molecules/ heroFormSection/OneWayTripForm";
