@@ -1,5 +1,5 @@
 import Image from "next/image";
-import IconTiketQ from "@/assets/main-logo.svg";
+import IconTiketQ from "@/assets/ferrys-logo.svg";
 import {
   Menubar,
   MenubarCheckboxItem,
