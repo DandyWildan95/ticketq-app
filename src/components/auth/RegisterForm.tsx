@@ -17,10 +17,15 @@ export default function RegisterForm({ onSubmit, isLoading = false }: RegisterFo
   const validateForm = () => {
     const newErrors: { email?: string; password?: string; confirmPassword?: string } = {};
     
+    // Enhanced email validation
     if (!email.trim()) {
       newErrors.email = 'Email harus diisi';
-    } else if (!email.includes('@')) {
-      newErrors.email = 'Format email tidak valid';
+    } else {
+      // Basic email format validation
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email.trim())) {
+        newErrors.email = 'Format email tidak valid. Contoh: nama@domain.com';
+      }
     }
     
     if (!password) {
@@ -58,14 +63,14 @@ export default function RegisterForm({ onSubmit, isLoading = false }: RegisterFo
         {/* Email Field */}
         <div>
           <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
-            Email/No.Handphone
+            Email
           </label>
           <input
             id="email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="Masukan email atau no. handphone-mu"
+            placeholder="Masukkan alamat email Anda"
             className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary-blue focus:border-primary-blue transition-colors ${
               errors.email ? 'border-red-500' : 'border-gray-300'
             }`}

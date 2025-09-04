@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import RegisterForm from '@/components/auth/RegisterForm';
 import TiketQLogo from '../../components/auth/TiketQLogo';
-import { ApiError } from '@/lib/api';
+import { ApiError, authApi } from '@/lib/api';
 
 export default function DaftarPage() {
   const router = useRouter();
@@ -16,33 +16,52 @@ export default function DaftarPage() {
     setError(null);
     
     try {
-      // TODO: Implement register API call when backend is ready
-      // This is a placeholder - you'll guide me on the backend integration later
-      console.log('Register attempt:', { email, password, confirmPassword });
+      // Call the register API
+      const response = await authApi.register(email, password);
       
-      // For now, show a success message
-      setError('Fitur registrasi akan segera tersedia. Silakan gunakan akun yang sudah ada untuk login.');
+      // Registration successful - redirect to dashboard
+      console.log('Registration successful:', response);
+      router.push('/dashboard');
       
     } catch (error) {
       console.error('Register failed:', error);
       
       if (error instanceof ApiError) {
-        // Handle specific API errors
-        switch (error.status) {
-          case 400:
-            setError('Data registrasi tidak valid');
-            break;
-          case 409:
-            setError('Email sudah terdaftar');
-            break;
-          case 500:
-            setError('Server error. Pastikan backend berjalan');
-            break;
-          case 0:
-            setError('Tidak dapat terhubung ke server');
-            break;
-          default:
-            setError(`Registrasi gagal: ${error.message}`);
+        // Check for specific error messages first, then status codes
+        if (error.message.includes('User already exists') || error.message.includes('already exists')) {
+          setError('Email sudah terdaftar. Silakan gunakan email lain atau login jika Anda sudah memiliki akun.');
+        } else if (error.message.includes('not a valid email') || error.message.includes('@-sign') || error.message.includes('email address')) {
+          setError('Format email tidak valid. Pastikan email menggunakan format yang benar (contoh: nama@domain.com).');
+        } else if (error.message.includes('Field required') || error.message.includes('required')) {
+          setError('Semua field wajib diisi. Pastikan email dan password sudah terisi.');
+        } else if (error.message.includes('Email and password are required')) {
+          setError('Email dan password wajib diisi untuk mendaftar.');
+        } else {
+          // Handle specific API errors by status code
+          switch (error.status) {
+            case 400:
+              setError('Data registrasi tidak valid. Periksa format email dan password.');
+              break;
+            case 409:
+              setError('Email sudah terdaftar. Silakan gunakan email lain atau login jika Anda sudah memiliki akun.');
+              break;
+            case 422:
+              // 422 is often used for validation errors, check if it's email related
+              if (error.message.toLowerCase().includes('email')) {
+                setError('Format email tidak valid. Pastikan email menggunakan format yang benar (contoh: nama@domain.com).');
+              } else {
+                setError('Format data tidak sesuai. Pastikan email valid dan password minimal 6 karakter');
+              }
+              break;
+            case 500:
+              setError('Server error. Pastikan backend berjalan di localhost:8001');
+              break;
+            case 0:
+              setError('Tidak dapat terhubung ke server. Pastikan backend API berjalan');
+              break;
+            default:
+              setError(`Registrasi gagal: ${error.message}`);
+          }
         }
       } else {
         setError('Terjadi kesalahan yang tidak diketahui');
@@ -73,6 +92,17 @@ export default function DaftarPage() {
           {error && (
             <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
               <p className="text-sm text-red-600">{error}</p>
+              {error.includes('Email sudah terdaftar') && (
+                <p className="text-xs text-red-500 mt-2">
+                  Sudah punya akun?{' '}
+                  <a 
+                    href="/login" 
+                    className="text-blue-600 hover:text-blue-800 underline"
+                  >
+                    Login di sini
+                  </a>
+                </p>
+              )}
             </div>
           )}
           

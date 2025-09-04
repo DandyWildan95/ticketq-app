@@ -10,6 +10,11 @@ export interface LoginResponse {
   token_type?: string;
 }
 
+export interface RegisterResponse {
+  access_token: string;
+  token_type: string;
+}
+
 export interface LoginRequest {
   username: string;
   password: string;
@@ -90,6 +95,29 @@ export const authApi = {
     }
 
     const data: LoginResponse = await response.json();
+    return data;
+  },
+
+  // Register new user using Next.js API route  
+  async register(email: string, password: string): Promise<RegisterResponse> {
+    const response = await fetch('/api/auth/register', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ 
+        email, 
+        password, 
+        role: 'user' // Default role for registration
+      }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new ApiError(errorData.error || 'Registration failed', response.status);
+    }
+
+    const data: RegisterResponse = await response.json();
     return data;
   },
 
