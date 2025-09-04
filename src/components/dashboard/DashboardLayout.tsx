@@ -6,16 +6,10 @@ import Breadcrumb from '@/components/dashboard/Breadcrumb';
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
-  userName?: string;
-  userEmail?: string;
-  userAvatar?: string;
 }
 
 export default function DashboardLayout({ 
-  children, 
-  userName,
-  userEmail,
-  userAvatar 
+  children
 }: DashboardLayoutProps) {
   const breadcrumbItems = [
     { label: 'Home' }
@@ -24,12 +18,7 @@ export default function DashboardLayout({
   return (
     <div className="min-h-screen bg-gray-100">
       {/* Global Header */}
-      <GlobalHeader 
-        userName={userName}
-        userEmail={userEmail}
-        userAvatar={userAvatar}
-        showMobileMenu={true}
-      />
+      <GlobalHeader showMobileMenu={true} />
       
       {/* Main Content Area */}
       <div className="flex">

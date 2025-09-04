@@ -84,11 +84,7 @@ export default function TransaksiPage() {
   // Loading state
   if (loading || userLoading) {
     return (
-      <DashboardLayout
-        userName={user?.name}
-        userEmail={user?.email}
-        userAvatar={user?.avatar}
-      >
+      <DashboardLayout>
         <div className="bg-white rounded-lg shadow-sm p-6">
           <div className="flex items-center justify-center min-h-[400px]">
             <div className="flex items-center space-x-3">
@@ -107,11 +103,7 @@ export default function TransaksiPage() {
   // Error state
   if (error) {
     return (
-      <DashboardLayout
-        userName={user?.name}
-        userEmail={user?.email}
-        userAvatar={user?.avatar}
-      >
+      <DashboardLayout>
         <div className="bg-white rounded-lg shadow-sm p-6">
           <div className="flex items-center justify-center min-h-[400px]">
             <div className="text-center">
@@ -136,11 +128,7 @@ export default function TransaksiPage() {
   }
 
   return (
-    <DashboardLayout
-      userName={user?.name}
-      userEmail={user?.email}
-      userAvatar={user?.avatar}
-    >
+    <DashboardLayout>
       <div className="bg-white rounded-lg shadow-sm">
         {/* Header */}
         <div className="p-6 border-b border-gray-200">

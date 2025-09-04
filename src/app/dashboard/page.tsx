@@ -51,11 +51,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <DashboardLayout
-      userName={user?.name}
-      userEmail={user?.email}
-      userAvatar={user?.avatar}
-    >
+    <DashboardLayout>
       <div className="bg-white rounded-lg shadow-sm p-6">
         <h1 className="text-2xl font-bold text-gray-900 mb-4">Dashboard</h1>
         

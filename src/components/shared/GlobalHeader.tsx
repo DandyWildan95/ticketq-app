@@ -4,21 +4,17 @@ import Image from 'next/image';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { authApi } from '@/lib/api';
+import { useUser } from '@/lib/useUser';
 
 interface GlobalHeaderProps {
-  userName?: string;
-  userEmail?: string;
-  userAvatar?: string;
   showMobileMenu?: boolean;
 }
 
 export default function GlobalHeader({ 
-  userName = "John Doe",
-  userEmail = "johndoe@example.com",
-  userAvatar,
   showMobileMenu = true
 }: GlobalHeaderProps) {
   const router = useRouter();
+  const { user, loading, clearUserCache } = useUser();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
@@ -48,13 +44,46 @@ export default function GlobalHeader({
   const handleLogout = async () => {
     try {
       await authApi.logout();
+      clearUserCache(); // Clear cached user data
       router.push('/login');
     } catch (error) {
       console.error('Logout failed:', error);
-      // Force redirect even if logout fails
+      // Force redirect even if logout fails and clear cache
+      clearUserCache();
       router.push('/login');
     }
   };
+
+  // Show loading state if user data is still being fetched
+  if (loading) {
+    return (
+      <header ref={headerRef} className="w-full" style={{ backgroundColor: '#4267B2' }}>
+        <div className="h-16 flex items-center justify-between px-4">
+          {/* Left - Hamburger Menu */}
+          {showMobileMenu && (
+            <button className="text-white p-2">
+              <div className="w-6 h-6 bg-white/20 rounded animate-pulse"></div>
+            </button>
+          )}
+
+          {/* Center - TiketQ Logo */}
+          <div className="flex-1 flex justify-center">
+            <span className="text-white text-2xl font-bold tracking-wide">TiketQ</span>
+          </div>
+
+          {/* Right - Loading */}
+          <div className="flex items-center gap-4">
+            <div className="w-8 h-8 bg-white/20 rounded-full animate-pulse"></div>
+          </div>
+        </div>
+      </header>
+    );
+  }
+
+  // Get user info with fallbacks
+  const userName = user?.name || 'User';
+  const userEmail = user?.email || '';
+  const userAvatar = user?.avatar;
 
   return (
     <header ref={headerRef} className="w-full" style={{ backgroundColor: '#4267B2' }}>
@@ -168,7 +197,7 @@ export default function GlobalHeader({
                   />
                 ) : (
                   <span className="text-white font-semibold text-sm">
-                    {userName.split(' ').map(n => n[0]).join('').toUpperCase()}
+                    {userName.split(' ').map((n: string) => n[0]).join('').toUpperCase()}
                   </span>
                 )}
               </div>
@@ -210,7 +239,7 @@ export default function GlobalHeader({
                           />
                         ) : (
                           <span className="text-white font-bold text-lg">
-                            {userName.split(' ').map(n => n[0]).join('').toUpperCase()}
+                            {userName.split(' ').map((n: string) => n[0]).join('').toUpperCase()}
                           </span>
                         )}
                       </div>

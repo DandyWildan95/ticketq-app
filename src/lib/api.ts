@@ -15,6 +15,12 @@ export interface RegisterResponse {
   token_type: string;
 }
 
+export interface UserResponse {
+  id: number;
+  email: string;
+  role: string;
+}
+
 export interface LoginRequest {
   username: string;
   password: string;
@@ -147,6 +153,21 @@ export const authApi = {
     } catch {
       return { authenticated: false };
     }
+  },
+
+  // Get current user info using Next.js API route
+  async getMe(): Promise<UserResponse> {
+    const response = await fetch('/api/auth/me', {
+      method: 'GET',
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new ApiError(errorData.error || 'Failed to fetch user info', response.status);
+    }
+
+    const data: UserResponse = await response.json();
+    return data;
   },
 };
 
