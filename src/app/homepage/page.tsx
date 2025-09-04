@@ -3,39 +3,29 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import HomepageLayout from '../../components/homepage/HomepageLayout';
+import { authApi } from '@/lib/api';
 
 export default function HomePage() {
   const router = useRouter();
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
 
   useEffect(() => {
-    // Check if user is authenticated with real token
-    const checkAuth = () => {
+    // Check authentication status using cookie-based auth
+    const checkAuth = async () => {
       try {
-        // Get token from localStorage
-        const token = localStorage.getItem('auth_token');
-        const authStatus = localStorage.getItem('isAuthenticated');
+        const { authenticated } = await authApi.verifyAuth();
         
-        if (!token || authStatus !== 'true') {
-          console.log('No valid token found, redirecting to login');
+        if (!authenticated) {
+          console.log('User not authenticated, redirecting to login');
           router.push('/login');
           return;
         }
         
-        // TODO: Optionally verify token with backend here
-        // const isValidToken = await authApi.verifyToken(token);
-        // if (!isValidToken) {
-        //   tokenManager.removeToken();
-        //   router.push('/login');
-        //   return;
-        // }
-        
+        console.log('User authenticated successfully');
         setIsAuthenticated(true);
       } catch (error) {
         console.error('Auth check failed:', error);
-        // Clear any invalid tokens
-        localStorage.removeItem('auth_token');
-        localStorage.removeItem('isAuthenticated');
+        // On error, assume not authenticated
         router.push('/login');
       }
     };

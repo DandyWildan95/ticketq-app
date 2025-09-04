@@ -1,12 +1,13 @@
 // API Configuration and Services
 const API_BASE_URL = process.env.NODE_ENV === 'production' 
   ? 'https://your-production-api.com' 
-  : 'http://localhost:8001';
+  : '';  // Use relative paths for Next.js API routes
 
 // Types for API responses
 export interface LoginResponse {
-  access_token: string;
-  token_type: string;
+  success: boolean;
+  message: string;
+  token_type?: string;
 }
 
 export interface LoginRequest {
@@ -56,76 +57,78 @@ async function apiRequest<T>(
 
 // Authentication API Services
 export const authApi = {
-  // Login using form-encoded data to match your curl command
+  // Login using Next.js API route (handles httpOnly cookies)
   async login(credentials: LoginRequest): Promise<LoginResponse> {
-    // Convert to form-encoded data as per your curl example
-    const formData = new URLSearchParams();
+    const formData = new FormData();
     formData.append('username', credentials.username);
     formData.append('password', credentials.password);
 
-    const response = await fetch(`${API_BASE_URL}/auth/login`, {
+    const response = await fetch('/api/auth/login', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
       body: formData,
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      throw new ApiError(`Login failed: ${errorText}`, response.status);
+      const errorData = await response.json();
+      throw new ApiError(errorData.error || 'Login failed', response.status);
     }
 
     const data: LoginResponse = await response.json();
     return data;
   },
 
-  // Verify token validity
-  async verifyToken(token: string): Promise<boolean> {
+  // Logout using Next.js API route (clears httpOnly cookies)
+  async logout(): Promise<{ success: boolean; message: string }> {
+    const response = await fetch('/api/auth/logout', {
+      method: 'POST',
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new ApiError(errorData.error || 'Logout failed', response.status);
+    }
+
+    return await response.json();
+  },
+
+  // Verify authentication status
+  async verifyAuth(): Promise<{ authenticated: boolean }> {
     try {
-      const response = await fetch(`${API_BASE_URL}/auth/verify`, {
+      const response = await fetch('/api/auth/verify', {
         method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
       });
-      return response.ok;
+
+      const data = await response.json();
+      return { authenticated: data.authenticated || false };
     } catch {
-      return false;
+      return { authenticated: false };
     }
   },
 };
 
-// Token management utilities
+// Token management utilities (updated for cookie-based auth)
 export const tokenManager = {
-  // Store token in localStorage
-  setToken(token: string): void {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('auth_token', token);
-      localStorage.setItem('isAuthenticated', 'true');
-    }
+  // No longer needed with httpOnly cookies, but kept for API compatibility
+  setToken(): void {
+    // Tokens are now handled server-side via httpOnly cookies
+    console.log('Tokens are managed server-side via httpOnly cookies');
   },
 
-  // Get token from localStorage
   getToken(): string | null {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('auth_token');
-    }
+    // Can't access httpOnly cookies from client-side JavaScript
+    console.log('Tokens are stored in httpOnly cookies and not accessible from client');
     return null;
   },
 
-  // Remove token from localStorage
   removeToken(): void {
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('auth_token');
-      localStorage.removeItem('isAuthenticated');
-    }
+    // Logout is handled by API route that clears cookies
+    console.log('Use authApi.logout() to clear authentication');
   },
 
-  // Get authorization header
-  getAuthHeader(): { Authorization: string } | {} {
-    const token = this.getToken();
-    return token ? { Authorization: `Bearer ${token}` } : {};
+  // Get authorization header - no longer needed with cookie auth
+  getAuthHeader(): {} {
+    // Authentication is handled automatically via cookies
+    return {};
   },
 };
 

@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { tokenManager } from '@/lib/api';
+import { authApi } from '@/lib/api';
+import { useState } from 'react';
 
 interface SidebarItem {
   label: string;
@@ -26,15 +27,27 @@ const sidebarItems: SidebarItem[] = [
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  const handleLogout = () => {
-    // Clear authentication token properly
-    tokenManager.removeToken();
+  const handleLogout = async () => {
+    if (isLoggingOut) return; // Prevent double clicks
     
-    console.log('User logged out, token cleared');
+    setIsLoggingOut(true);
     
-    // Redirect to login
-    router.push('/login');
+    try {
+      // Call logout API to clear httpOnly cookies
+      await authApi.logout();
+      console.log('User logged out successfully');
+      
+      // Redirect to login (middleware will handle further protection)
+      router.push('/login');
+    } catch (error) {
+      console.error('Logout failed:', error);
+      // Even if logout API fails, redirect to login
+      router.push('/login');
+    } finally {
+      setIsLoggingOut(false);
+    }
   };
 
   return (
@@ -49,9 +62,10 @@ export default function Sidebar() {
                 {item.isLogout ? (
                   <button
                     onClick={handleLogout}
-                    className="w-full text-left block px-6 py-3 text-gray-700 hover:bg-gray-300 transition-colors duration-200"
+                    disabled={isLoggingOut}
+                    className="w-full text-left block px-6 py-3 text-gray-700 hover:bg-gray-300 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {item.label}
+                    {isLoggingOut ? 'Logging out...' : item.label}
                   </button>
                 ) : (
                   <Link

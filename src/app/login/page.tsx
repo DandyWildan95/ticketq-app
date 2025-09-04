@@ -16,18 +16,17 @@ export default function LoginPage() {
     setError(null);
     
     try {
-      // Call the real authentication API
+      // Call the authentication API (now using cookies)
       const response = await authApi.login({ username, password });
       
-      // Store the token using our token manager
-      tokenManager.setToken(response.access_token);
-      
       console.log('Login successful:', {
-        token_type: response.token_type,
-        token_preview: response.access_token.substring(0, 20) + '...'
+        success: response.success,
+        message: response.message,
+        token_type: response.token_type
       });
       
-      // Redirect to homepage
+      // No need to manually store tokens - they're in httpOnly cookies
+      // Redirect to homepage (middleware will handle protection)
       router.push('/homepage');
     } catch (error) {
       console.error('Login failed:', error);
@@ -38,11 +37,14 @@ export default function LoginPage() {
           case 401:
             setError('Username atau password salah');
             break;
-          case 422:
-            setError('Format data tidak valid');
+          case 400:
+            setError('Data login tidak valid');
+            break;
+          case 500:
+            setError('Server error. Pastikan backend berjalan di localhost:8001');
             break;
           case 0:
-            setError('Tidak dapat terhubung ke server. Pastikan backend berjalan di localhost:8001');
+            setError('Tidak dapat terhubung ke server');
             break;
           default:
             setError(`Login gagal: ${error.message}`);
