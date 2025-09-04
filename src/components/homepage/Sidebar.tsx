@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { tokenManager } from '@/lib/api';
 
 interface SidebarItem {
   label: string;
@@ -27,9 +28,10 @@ export default function Sidebar() {
   const router = useRouter();
 
   const handleLogout = () => {
-    // Clear authentication
-    localStorage.removeItem('isAuthenticated');
-    localStorage.removeItem('username');
+    // Clear authentication token properly
+    tokenManager.removeToken();
+    
+    console.log('User logged out, token cleared');
     
     // Redirect to login
     router.push('/login');

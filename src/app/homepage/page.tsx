@@ -9,27 +9,34 @@ export default function HomePage() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
 
   useEffect(() => {
-    // TEMPORARILY DISABLED AUTH GUARD FOR TESTING
-    // Check if user is authenticated
+    // Check if user is authenticated with real token
     const checkAuth = () => {
       try {
-        // Skip auth check for testing - directly set as authenticated
-        setIsAuthenticated(true);
+        // Get token from localStorage
+        const token = localStorage.getItem('auth_token');
+        const authStatus = localStorage.getItem('isAuthenticated');
         
-        // Original auth logic (commented out for testing):
-        // const authStatus = localStorage.getItem('isAuthenticated');
-        // const isAuth = authStatus === 'true';
-        // 
-        // if (!isAuth) {
+        if (!token || authStatus !== 'true') {
+          console.log('No valid token found, redirecting to login');
+          router.push('/login');
+          return;
+        }
+        
+        // TODO: Optionally verify token with backend here
+        // const isValidToken = await authApi.verifyToken(token);
+        // if (!isValidToken) {
+        //   tokenManager.removeToken();
         //   router.push('/login');
         //   return;
         // }
-        // 
-        // setIsAuthenticated(true);
+        
+        setIsAuthenticated(true);
       } catch (error) {
         console.error('Auth check failed:', error);
-        // router.push('/login'); // Disabled for testing
-        setIsAuthenticated(true); // Allow access for testing
+        // Clear any invalid tokens
+        localStorage.removeItem('auth_token');
+        localStorage.removeItem('isAuthenticated');
+        router.push('/login');
       }
     };
 
