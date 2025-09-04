@@ -74,7 +74,7 @@ export default function DaftarPage() {
   return (
     <div className="min-h-screen flex">
       {/* Left Side - Blue Background with Logo */}
-      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden" style={{background: 'linear-gradient(to bottom right, #4267B2, #2c4a7a)'}}>
+      <div className="hidden lg:flex lg:w-1/2 bg-primary-blue relative overflow-hidden">
         <div className="flex items-center justify-center w-full relative z-10">
           <TiketQLogo />
         </div>

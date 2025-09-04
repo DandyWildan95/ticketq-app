@@ -1,6 +1,7 @@
 'use client';
 
 import Navigation from './Navigation';
+import Image from 'next/image';
 
 interface HeaderProps {
   currentStep: string;
@@ -21,7 +22,14 @@ export default function Header({ currentStep, showTimer = false, timerValue = "0
         {/* Center - TiketQ Logo */}
         <div className="flex-1 flex justify-center">
           <div className="w-32 md:w-[254.55px] h-12 md:h-[86px] flex items-center justify-center">
-            <span className="text-white text-xl md:text-3xl font-bold">TiketQ</span>
+            <Image 
+              src="/assets/tiketq_logo.webp" 
+              alt="TiketQ Logo" 
+              width={254} 
+              height={86} 
+              priority
+              className="h-auto max-h-12 md:max-h-[86px] w-auto drop-shadow-sm"
+            />
           </div>
         </div>
         

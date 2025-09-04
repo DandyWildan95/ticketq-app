@@ -7,10 +7,10 @@
   --primary-blue: #4267B2;
   --orange-accent: #FF5A00;
   --gray-border: #707070;
-  --gray-text: rgba(0, 0, 0, 0.6);
-  --light-gray-bg: rgba(249, 249, 249, 0.909804);
-  --blue-opacity: rgba(66, 103, 178, 0.05);
-  --orange-opacity: rgba(255, 90, 0, 0.988235);
+  --gray-text: #666666;
+  --light-gray-bg: #f9f9f9;
+  --blue-opacity: #f0f3ff;
+  --orange-opacity: #FF5A00;
 }
 
 @theme inline {

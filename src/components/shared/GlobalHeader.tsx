@@ -194,69 +194,165 @@ export default function GlobalHeader({
 
             {/* User Dropdown Menu */}
             {isUserMenuOpen && (
-              <div className="absolute right-0 top-full mt-1 bg-white rounded-lg shadow-lg border border-gray-200 min-w-[200px] z-50">
+              <div className="absolute right-0 top-full mt-2 bg-white rounded-xl shadow-xl border border-gray-100 min-w-[220px] z-50 overflow-hidden">
                 <div className="py-2">
                   {/* User Info Header */}
-                  <div className="px-4 py-3 border-b border-gray-100">
+                  <div className="px-4 py-4 border-b border-gray-100 bg-gray-50">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center overflow-hidden">
+                      <div className="w-12 h-12 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center overflow-hidden shadow-sm">
                         {userAvatar ? (
                           <Image
                             src={userAvatar}
                             alt={userName}
-                            width={40}
-                            height={40}
+                            width={48}
+                            height={48}
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <span className="text-gray-600 font-semibold">
+                          <span className="text-white font-bold text-lg">
                             {userName.split(' ').map(n => n[0]).join('').toUpperCase()}
                           </span>
                         )}
                       </div>
-                      <div>
-                        <div className="font-medium text-gray-900">{userName}</div>
-                        <div className="text-sm text-gray-500">{userEmail}</div>
+                      <div className="flex-1">
+                        <div className="font-semibold text-gray-900 text-sm">{userName}</div>
+                        <div className="text-xs text-gray-600 truncate">{userEmail}</div>
                       </div>
                     </div>
                   </div>
 
                   {/* Menu Items */}
                   <div className="py-1">
+                    {/* Pesanan Saya */}
+                    <button
+                      onClick={() => {
+                        router.push('/pesanan');
+                        setIsUserMenuOpen(false);
+                      }}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors text-left group"
+                    >
+                      <Image
+                        src="/assets/icon_pesanan_saya.webp"
+                        alt="Pesanan Saya"
+                        width={20}
+                        height={20}
+                        className="w-5 h-5 group-hover:scale-110 transition-transform"
+                      />
+                      <span className="text-sm font-medium">Pesanan Saya</span>
+                    </button>
+
+                    {/* Daftar Pembelian */}
+                    <button
+                      onClick={() => {
+                        router.push('/transaksi');
+                        setIsUserMenuOpen(false);
+                      }}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors text-left group"
+                    >
+                      <Image
+                        src="/assets/icon_daftar_pembelian.webp"
+                        alt="Daftar Pembelian"
+                        width={20}
+                        height={20}
+                        className="w-5 h-5 group-hover:scale-110 transition-transform"
+                      />
+                      <span className="text-sm font-medium">Daftar Pembelian</span>
+                    </button>
+
+                    {/* Riwayat Perjalanan */}
+                    <button
+                      onClick={() => {
+                        router.push('/riwayat');
+                        setIsUserMenuOpen(false);
+                      }}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors text-left group"
+                    >
+                      <Image
+                        src="/assets/icon_riwayat.svg"
+                        alt="Riwayat Perjalanan"
+                        width={20}
+                        height={20}
+                        className="w-5 h-5 group-hover:scale-110 transition-transform"
+                      />
+                      <span className="text-sm font-medium">Riwayat Perjalanan</span>
+                    </button>
+
+                    {/* Notifikasi */}
+                    <button
+                      onClick={() => {
+                        router.push('/notifikasi');
+                        setIsUserMenuOpen(false);
+                      }}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors text-left group"
+                    >
+                      <Image
+                        src="/assets/icon_notifikasi.svg"
+                        alt="Notifikasi"
+                        width={20}
+                        height={20}
+                        className="w-5 h-5 group-hover:scale-110 transition-transform"
+                      />
+                      <div className="flex items-center justify-between flex-1">
+                        <span className="text-sm font-medium">Notifikasi</span>
+                        <span className="bg-red-500 text-white text-xs px-2 py-1 rounded-full">3</span>
+                      </div>
+                    </button>
+
+                    {/* Divider */}
+                    <hr className="my-2 border-gray-200" />
+
+                    {/* Ubah Profile */}
                     <button
                       onClick={() => {
                         router.push('/profile');
                         setIsUserMenuOpen(false);
                       }}
-                      className="w-full flex items-center gap-3 px-4 py-2 text-gray-700 hover:bg-gray-50 transition-colors"
+                      className="w-full flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors text-left group"
                     >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                      </svg>
-                      Profile
+                      <Image
+                        src="/assets/icon_ubah_profile.webp"
+                        alt="Ubah Profile"
+                        width={20}
+                        height={20}
+                        className="w-5 h-5 group-hover:scale-110 transition-transform"
+                      />
+                      <span className="text-sm font-medium">Ubah Profile</span>
                     </button>
+
+                    {/* Pengaturan */}
                     <button
                       onClick={() => {
-                        router.push('/settings');
+                        router.push('/pengaturan');
                         setIsUserMenuOpen(false);
                       }}
-                      className="w-full flex items-center gap-3 px-4 py-2 text-gray-700 hover:bg-gray-50 transition-colors"
+                      className="w-full flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors text-left group"
                     >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                      </svg>
-                      Settings
+                      <Image
+                        src="/assets/icon_pengaturan.svg"
+                        alt="Pengaturan"
+                        width={20}
+                        height={20}
+                        className="w-5 h-5 group-hover:scale-110 transition-transform"
+                      />
+                      <span className="text-sm font-medium">Pengaturan</span>
                     </button>
-                    <hr className="my-1" />
+
+                    {/* Divider */}
+                    <hr className="my-2 border-gray-200" />
+
+                    {/* Keluar */}
                     <button
                       onClick={handleLogout}
-                      className="w-full flex items-center gap-3 px-4 py-2 text-red-600 hover:bg-red-50 transition-colors"
+                      className="w-full flex items-center gap-3 px-4 py-3 text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors text-left group"
                     >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                      </svg>
-                      Logout
+                      <Image
+                        src="/assets/icon_keluar.webp"
+                        alt="Keluar"
+                        width={20}
+                        height={20}
+                        className="w-5 h-5 group-hover:scale-110 transition-transform"
+                      />
+                      <span className="text-sm font-medium">Keluar</span>
                     </button>
                   </div>
                 </div>
