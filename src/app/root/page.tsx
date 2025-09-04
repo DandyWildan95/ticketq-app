@@ -13,7 +13,7 @@ export default function RootPage() {
         const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
         
         if (isAuthenticated) {
-          router.push('/homepage');
+          router.push('/dashboard');
         } else {
           router.push('/login');
         }

@@ -26,8 +26,8 @@ export default function LoginPage() {
       });
       
       // No need to manually store tokens - they're in httpOnly cookies
-      // Redirect to homepage (middleware will handle protection)
-      router.push('/homepage');
+      // Redirect to dashboard (middleware will handle protection)
+      router.push('/dashboard');
     } catch (error) {
       console.error('Login failed:', error);
       
@@ -60,7 +60,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex">
       {/* Left Side - Blue Background with Logo */}
-      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-primary-blue to-blue-600 relative overflow-hidden">
+      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden" style={{background: 'linear-gradient(to bottom right, #4267B2, #2c4a7a)'}}>
         <div className="flex items-center justify-center w-full relative z-10">
           <TiketQLogo />
         </div>

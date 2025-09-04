@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import HomepageLayout from '@/components/homepage/HomepageLayout';
+import DashboardLayout from '@/components/dashboard/DashboardLayout';
 import { transactionApi, Transaction, ApiError } from '@/lib/api';
 
 // Format currency in IDR
@@ -82,7 +82,7 @@ export default function TransaksiPage() {
   // Loading state
   if (loading) {
     return (
-      <HomepageLayout>
+      <DashboardLayout>
         <div className="bg-white rounded-lg shadow-sm p-6">
           <div className="flex items-center justify-center min-h-[400px]">
             <div className="flex items-center space-x-3">
@@ -94,14 +94,14 @@ export default function TransaksiPage() {
             </div>
           </div>
         </div>
-      </HomepageLayout>
+      </DashboardLayout>
     );
   }
 
   // Error state
   if (error) {
     return (
-      <HomepageLayout>
+      <DashboardLayout>
         <div className="bg-white rounded-lg shadow-sm p-6">
           <div className="flex items-center justify-center min-h-[400px]">
             <div className="text-center">
@@ -121,12 +121,12 @@ export default function TransaksiPage() {
             </div>
           </div>
         </div>
-      </HomepageLayout>
+      </DashboardLayout>
     );
   }
 
   return (
-    <HomepageLayout>
+    <DashboardLayout>
       <div className="bg-white rounded-lg shadow-sm">
         {/* Header */}
         <div className="p-6 border-b border-gray-200">
@@ -290,6 +290,6 @@ export default function TransaksiPage() {
           </div>
         )}
       </div>
-    </HomepageLayout>
+    </DashboardLayout>
   );
 }

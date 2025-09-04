@@ -2,34 +2,31 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import HomepageLayout from '../../components/homepage/HomepageLayout';
+import DashboardLayout from '@/components/dashboard/DashboardLayout';
+import { authApi } from '@/lib/api';
 
-export default function HomePage() {
+export default function DashboardPage() {
   const router = useRouter();
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
 
   useEffect(() => {
-    // TEMPORARILY DISABLED AUTH GUARD FOR TESTING
-    // Check if user is authenticated
-    const checkAuth = () => {
+    // Check authentication status using cookie-based auth
+    const checkAuth = async () => {
       try {
-        // Skip auth check for testing - directly set as authenticated
-        setIsAuthenticated(true);
+        const { authenticated } = await authApi.verifyAuth();
         
-        // Original auth logic (commented out for testing):
-        // const authStatus = localStorage.getItem('isAuthenticated');
-        // const isAuth = authStatus === 'true';
-        // 
-        // if (!isAuth) {
-        //   router.push('/login');
-        //   return;
-        // }
-        // 
-        // setIsAuthenticated(true);
+        if (!authenticated) {
+          console.log('User not authenticated, redirecting to login');
+          router.push('/login');
+          return;
+        }
+        
+        console.log('User authenticated successfully');
+        setIsAuthenticated(true);
       } catch (error) {
         console.error('Auth check failed:', error);
-        // router.push('/login'); // Disabled for testing
-        setIsAuthenticated(true); // Allow access for testing
+        // On error, assume not authenticated
+        router.push('/login');
       }
     };
 
@@ -52,7 +49,7 @@ export default function HomePage() {
   }
 
   return (
-    <HomepageLayout>
+    <DashboardLayout>
       <div className="bg-white rounded-lg shadow-sm p-6">
         <h1 className="text-2xl font-bold text-gray-900 mb-4">Dashboard</h1>
         
@@ -153,6 +150,6 @@ export default function HomePage() {
           </div>
         </div>
       </div>
-    </HomepageLayout>
+    </DashboardLayout>
   );
 }

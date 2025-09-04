@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 // Define protected routes that require authentication
-const protectedRoutes = ['/homepage', '/frontend', '/pengiklanan', '/produk', '/transaksi', '/deposit', '/laporan', '/layanan-konsumen'];
+const protectedRoutes = ['/dashboard', '/frontend', '/pengiklanan', '/produk', '/transaksi', '/deposit', '/laporan', '/layanan-konsumen'];
 
 // Define public routes that don't require authentication
 const publicRoutes = ['/login', '/api/auth/login'];
@@ -30,8 +30,8 @@ export function middleware(request: NextRequest) {
 
   // If trying to access login page while already authenticated
   if (isPublicRoute && pathname === '/login' && token) {
-    console.log(`Redirecting to homepage - User already authenticated`);
-    return NextResponse.redirect(new URL('/homepage', request.url));
+    console.log(`Redirecting to dashboard - User already authenticated`);
+    return NextResponse.redirect(new URL('/dashboard', request.url));
   }
 
   // For API routes and other paths, allow through
