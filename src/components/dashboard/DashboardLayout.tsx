@@ -1,22 +1,35 @@
 'use client';
 
-import DashboardHeader from '@/components/dashboard/DashboardHeader';
+import GlobalHeader from '@/components/shared/GlobalHeader';
 import Sidebar from '@/components/dashboard/Sidebar';
 import Breadcrumb from '@/components/dashboard/Breadcrumb';
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
+  userName?: string;
+  userEmail?: string;
+  userAvatar?: string;
 }
 
-export default function DashboardLayout({ children }: DashboardLayoutProps) {
+export default function DashboardLayout({ 
+  children, 
+  userName,
+  userEmail,
+  userAvatar 
+}: DashboardLayoutProps) {
   const breadcrumbItems = [
     { label: 'Home' }
   ];
 
   return (
     <div className="min-h-screen bg-gray-100">
-      {/* Header */}
-      <DashboardHeader />
+      {/* Global Header */}
+      <GlobalHeader 
+        userName={userName}
+        userEmail={userEmail}
+        userAvatar={userAvatar}
+        showMobileMenu={true}
+      />
       
       {/* Main Content Area */}
       <div className="flex">

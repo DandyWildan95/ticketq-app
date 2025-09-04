@@ -4,10 +4,12 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
 import { authApi } from '@/lib/api';
+import { useUser } from '@/lib/useUser';
 
 export default function DashboardPage() {
   const router = useRouter();
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+  const { user, loading: userLoading } = useUser();
 
   useEffect(() => {
     // Check authentication status using cookie-based auth
@@ -34,7 +36,7 @@ export default function DashboardPage() {
   }, [router]);
 
   // Loading state
-  if (isAuthenticated === null) {
+  if (isAuthenticated === null || userLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="flex items-center space-x-2">
@@ -49,13 +51,19 @@ export default function DashboardPage() {
   }
 
   return (
-    <DashboardLayout>
+    <DashboardLayout
+      userName={user?.name}
+      userEmail={user?.email}
+      userAvatar={user?.avatar}
+    >
       <div className="bg-white rounded-lg shadow-sm p-6">
         <h1 className="text-2xl font-bold text-gray-900 mb-4">Dashboard</h1>
         
         {/* Welcome Message */}
         <div className="mb-8">
-          <h2 className="text-lg font-semibold text-gray-800 mb-2">Selamat Datang di TiketQ</h2>
+          <h2 className="text-lg font-semibold text-gray-800 mb-2">
+            Selamat Datang{user?.name ? `, ${user.name}` : ''} di TiketQ
+          </h2>
           <p className="text-gray-600">
             Kelola sistem tiket dan layanan Anda dengan mudah melalui dashboard ini.
           </p>

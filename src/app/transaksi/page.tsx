@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
 import { transactionApi, Transaction, ApiError } from '@/lib/api';
+import { useUser } from '@/lib/useUser';
 
 // Format currency in IDR
 const formatCurrency = (amount: number, currency: string = 'IDR') => {
@@ -44,6 +45,7 @@ const getStatusColor = (status: string) => {
 
 export default function TransaksiPage() {
   const router = useRouter();
+  const { user, loading: userLoading } = useUser();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -80,9 +82,13 @@ export default function TransaksiPage() {
   }, [router]);
 
   // Loading state
-  if (loading) {
+  if (loading || userLoading) {
     return (
-      <DashboardLayout>
+      <DashboardLayout
+        userName={user?.name}
+        userEmail={user?.email}
+        userAvatar={user?.avatar}
+      >
         <div className="bg-white rounded-lg shadow-sm p-6">
           <div className="flex items-center justify-center min-h-[400px]">
             <div className="flex items-center space-x-3">
@@ -101,7 +107,11 @@ export default function TransaksiPage() {
   // Error state
   if (error) {
     return (
-      <DashboardLayout>
+      <DashboardLayout
+        userName={user?.name}
+        userEmail={user?.email}
+        userAvatar={user?.avatar}
+      >
         <div className="bg-white rounded-lg shadow-sm p-6">
           <div className="flex items-center justify-center min-h-[400px]">
             <div className="text-center">
@@ -126,7 +136,11 @@ export default function TransaksiPage() {
   }
 
   return (
-    <DashboardLayout>
+    <DashboardLayout
+      userName={user?.name}
+      userEmail={user?.email}
+      userAvatar={user?.avatar}
+    >
       <div className="bg-white rounded-lg shadow-sm">
         {/* Header */}
         <div className="p-6 border-b border-gray-200">
