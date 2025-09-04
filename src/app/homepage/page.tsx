@@ -1,6 +1,56 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import HomepageLayout from '../../components/homepage/HomepageLayout';
 
 export default function HomePage() {
+  const router = useRouter();
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    // TEMPORARILY DISABLED AUTH GUARD FOR TESTING
+    // Check if user is authenticated
+    const checkAuth = () => {
+      try {
+        // Skip auth check for testing - directly set as authenticated
+        setIsAuthenticated(true);
+        
+        // Original auth logic (commented out for testing):
+        // const authStatus = localStorage.getItem('isAuthenticated');
+        // const isAuth = authStatus === 'true';
+        // 
+        // if (!isAuth) {
+        //   router.push('/login');
+        //   return;
+        // }
+        // 
+        // setIsAuthenticated(true);
+      } catch (error) {
+        console.error('Auth check failed:', error);
+        // router.push('/login'); // Disabled for testing
+        setIsAuthenticated(true); // Allow access for testing
+      }
+    };
+
+    checkAuth();
+  }, [router]);
+
+  // Loading state
+  if (isAuthenticated === null) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="flex items-center space-x-2">
+          <svg className="animate-spin h-8 w-8 text-primary-blue" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          <span className="text-gray-600">Memuat...</span>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <HomepageLayout>
       <div className="bg-white rounded-lg shadow-sm p-6">
@@ -16,7 +66,7 @@ export default function HomePage() {
 
         {/* Quick Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+          <div className="bg-blue-opacity border border-primary-blue/20 rounded-lg p-4">
             <div className="flex items-center">
               <div className="p-2 bg-primary-blue rounded-lg">
                 <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -86,7 +136,7 @@ export default function HomePage() {
             </div>
             
             <div className="flex items-center p-3 bg-gray-50 rounded-lg">
-              <div className="w-2 h-2 bg-blue-500 rounded-full mr-3"></div>
+              <div className="w-2 h-2 bg-primary-blue rounded-full mr-3"></div>
               <div className="flex-1">
                 <p className="text-sm text-gray-900">Pembayaran berhasil untuk booking #TQ12345</p>
                 <p className="text-xs text-gray-500">5 menit yang lalu</p>

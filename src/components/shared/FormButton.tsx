@@ -23,7 +23,7 @@ export default function FormButton({
   
   const variantClasses = {
     primary: 'bg-orange-accent text-white hover:bg-orange-600 focus:ring-orange-500',
-    secondary: 'bg-primary-blue text-white hover:bg-blue-700 focus:ring-blue-500'
+    secondary: 'bg-primary-blue text-white hover:bg-primary-blue/90 focus:ring-primary-blue'
   };
   
   const sizeClasses = {

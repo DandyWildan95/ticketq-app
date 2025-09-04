@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 
 interface SidebarItem {
   label: string;
   href: string;
   icon?: string;
+  isLogout?: boolean;
 }
 
 const sidebarItems: SidebarItem[] = [
@@ -18,11 +19,21 @@ const sidebarItems: SidebarItem[] = [
   { label: 'Deposit', href: '/deposit' },
   { label: 'Laporan', href: '/laporan' },
   { label: 'Layanan Konsumen', href: '/layanan-konsumen' },
-  { label: 'Logout', href: '/logout' },
+  { label: 'Logout', href: '/logout', isLogout: true },
 ];
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+
+  const handleLogout = () => {
+    // Clear authentication
+    localStorage.removeItem('isAuthenticated');
+    localStorage.removeItem('username');
+    
+    // Redirect to login
+    router.push('/login');
+  };
 
   return (
     <aside className="w-64 bg-gray-200 min-h-screen">
@@ -33,15 +44,24 @@ export default function Sidebar() {
             
             return (
               <li key={item.href}>
-                <Link
-                  href={item.href}
-                  className={`
-                    block px-6 py-3 text-gray-700 hover:bg-gray-300 transition-colors duration-200
-                    ${isActive ? 'bg-gray-400 font-medium' : ''}
-                  `}
-                >
-                  {item.label}
-                </Link>
+                {item.isLogout ? (
+                  <button
+                    onClick={handleLogout}
+                    className="w-full text-left block px-6 py-3 text-gray-700 hover:bg-gray-300 transition-colors duration-200"
+                  >
+                    {item.label}
+                  </button>
+                ) : (
+                  <Link
+                    href={item.href}
+                    className={`
+                      block px-6 py-3 text-gray-700 hover:bg-gray-300 transition-colors duration-200
+                      ${isActive ? 'bg-gray-400 font-medium' : ''}
+                    `}
+                  >
+                    {item.label}
+                  </Link>
+                )}
               </li>
             );
           })}
