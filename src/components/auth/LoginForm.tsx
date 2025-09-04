@@ -8,16 +8,16 @@ interface LoginFormProps {
 }
 
 export default function LoginForm({ onSubmit, isLoading = false }: LoginFormProps) {
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [errors, setErrors] = useState<{ username?: string; password?: string }>({});
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
 
   const validateForm = () => {
-    const newErrors: { username?: string; password?: string } = {};
+    const newErrors: { email?: string; password?: string } = {};
     
-    if (!username.trim()) {
-      newErrors.username = 'Username harus diisi';
+    if (!email.trim()) {
+      newErrors.email = 'Email/Username harus diisi';
     }
     
     if (!password) {
@@ -34,7 +34,7 @@ export default function LoginForm({ onSubmit, isLoading = false }: LoginFormProp
     e.preventDefault();
     
     if (validateForm()) {
-      onSubmit(username, password);
+      onSubmit(email, password);
     }
   };
 
@@ -46,24 +46,24 @@ export default function LoginForm({ onSubmit, isLoading = false }: LoginFormProp
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Username Field */}
+        {/* Email/Username Field */}
         <div>
-          <label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-2">
-            Username
+          <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
+            Email/No.Handphone
           </label>
           <input
-            id="username"
+            id="email"
             type="text"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            placeholder="Masukan Username"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="Masukan email atau no. handphone-mu"
             className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary-blue focus:border-primary-blue transition-colors ${
-              errors.username ? 'border-red-500' : 'border-gray-300'
+              errors.email ? 'border-red-500' : 'border-gray-300'
             }`}
             disabled={isLoading}
           />
-          {errors.username && (
-            <p className="mt-1 text-sm text-red-600">{errors.username}</p>
+          {errors.email && (
+            <p className="mt-1 text-sm text-red-600">{errors.email}</p>
           )}
         </div>
 
@@ -126,14 +126,26 @@ export default function LoginForm({ onSubmit, isLoading = false }: LoginFormProp
           )}
         </button>
 
-        {/* Forgot Password Link */}
-        <div className="text-center">
-          <a 
-            href="#" 
-            className="text-sm text-primary-blue hover:text-primary-blue/80 transition-colors"
-          >
-            Lupa Password?
-          </a>
+        {/* Forgot Password and Register Links */}
+        <div className="space-y-2 text-center">
+          <div>
+            <a 
+              href="#" 
+              className="text-sm text-primary-blue hover:text-primary-blue/80 transition-colors"
+            >
+              Lupa Password?
+            </a>
+          </div>
+          
+          <div>
+            <span className="text-sm text-gray-600">Belum punya akun? </span>
+            <a
+              href="/daftar"
+              className="text-sm text-primary-blue hover:text-primary-blue/80 transition-colors font-medium"
+            >
+              Daftar di sini
+            </a>
+          </div>
         </div>
       </form>
     </div>
