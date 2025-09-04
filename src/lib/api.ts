@@ -15,6 +15,22 @@ export interface LoginRequest {
   password: string;
 }
 
+export interface Transaction {
+  id: number;
+  email: string;
+  order_number: string;
+  transaction_type: string;
+  amount: number;
+  currency: string;
+  status: string;
+  payment_method: string | null;
+  payment_gateway: string | null;
+  gateway_transaction_id: string | null;
+  metadata: Record<string, any>;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface ApiError {
   message: string;
   status: number;
@@ -103,6 +119,39 @@ export const authApi = {
     } catch {
       return { authenticated: false };
     }
+  },
+};
+
+// Transaction API Services
+export const transactionApi = {
+  // Get all transactions
+  async getTransactions(): Promise<Transaction[]> {
+    const response = await fetch('/api/transactions', {
+      method: 'GET',
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new ApiError(errorData.error || 'Failed to fetch transactions', response.status);
+    }
+
+    const data: Transaction[] = await response.json();
+    return data;
+  },
+
+  // Get transaction by ID
+  async getTransaction(id: number): Promise<Transaction> {
+    const response = await fetch(`/api/transactions/${id}`, {
+      method: 'GET',
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new ApiError(errorData.error || 'Failed to fetch transaction', response.status);
+    }
+
+    const data: Transaction = await response.json();
+    return data;
   },
 };
 
