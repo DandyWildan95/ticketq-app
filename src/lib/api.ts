@@ -42,6 +42,30 @@ export interface Transaction {
   updated_at: string;
 }
 
+export interface TransactionItem {
+  name: string;
+  price: number;
+  quantity: number;
+  description?: string;
+  metadata?: Record<string, any>;
+}
+
+export interface CreateTransactionRequest {
+  email: string;
+  transaction_type: string;
+  amount: number;
+  currency: string;
+  service_type: string;
+  items: TransactionItem[];
+  subtotal: number;
+  tax: number;
+  discount: number;
+  total: number;
+  payment_method: string;
+  payment_gateway: string;
+  metadata?: Record<string, any>;
+}
+
 export interface ApiError {
   message: string;
   status: number;
@@ -197,6 +221,25 @@ export const transactionApi = {
     if (!response.ok) {
       const errorData = await response.json();
       throw new ApiError(errorData.error || 'Failed to fetch transaction', response.status);
+    }
+
+    const data: Transaction = await response.json();
+    return data;
+  },
+
+  // Create new transaction
+  async createTransaction(transactionData: CreateTransactionRequest): Promise<Transaction> {
+    const response = await fetch('/api/transactions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(transactionData),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new ApiError(errorData.error || 'Failed to create transaction', response.status);
     }
 
     const data: Transaction = await response.json();

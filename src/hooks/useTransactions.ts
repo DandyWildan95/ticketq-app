@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { transactionApi, Transaction, ApiError } from '@/lib/api';
+import { transactionApi, Transaction, CreateTransactionRequest, ApiError } from '@/lib/api';
 
 /**
  * Custom hook for managing transaction data fetching and state
@@ -11,6 +11,7 @@ export function useTransactions() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
 
   const fetchTransactions = async () => {
     try {
@@ -39,6 +40,36 @@ export function useTransactions() {
     }
   };
 
+  const createTransaction = async (transactionData: CreateTransactionRequest): Promise<Transaction> => {
+    try {
+      setCreating(true);
+      setError(null);
+      
+      const newTransaction = await transactionApi.createTransaction(transactionData);
+      
+      // Add the new transaction to the beginning of the list
+      setTransactions(prev => [newTransaction, ...prev]);
+      
+      console.log('Transaction created successfully:', newTransaction.id);
+      return newTransaction;
+    } catch (err) {
+      console.error('Failed to create transaction:', err);
+      
+      if (err instanceof ApiError) {
+        if (err.status === 401) {
+          // Unauthorized - redirect to login
+          router.push('/login');
+          throw err;
+        }
+        throw err;
+      } else {
+        throw new Error('Failed to create transaction');
+      }
+    } finally {
+      setCreating(false);
+    }
+  };
+
   useEffect(() => {
     fetchTransactions();
   }, [router]);
@@ -52,6 +83,8 @@ export function useTransactions() {
     transactions,
     loading,
     error,
+    creating,
     refreshTransactions,
+    createTransaction,
   };
 }

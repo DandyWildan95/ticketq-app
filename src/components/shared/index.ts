@@ -7,3 +7,5 @@ export { default as EmptyState } from './EmptyState';
 export { default as PageHeader } from './PageHeader';
 export { default as RefreshButton } from './RefreshButton';
 export { default as StatsSummary } from './StatsSummary';
+export { default as Modal } from './Modal';
+export { default as Notification } from './Notification';

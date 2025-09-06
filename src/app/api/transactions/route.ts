@@ -48,3 +48,60 @@ export async function GET(request: NextRequest) {
     );
   }
 }
+
+export async function POST(request: NextRequest) {
+  try {
+    // Get the auth token from httpOnly cookie
+    const cookieStore = await cookies();
+    const authToken = cookieStore.get('auth-token')?.value;
+
+    if (!authToken) {
+      return NextResponse.json(
+        { error: 'No access token found' },
+        { status: 401 }
+      );
+    }
+
+    // Parse request body
+    const transactionData = await request.json();
+
+    // Forward request to backend transaction service
+    const response = await fetch('http://localhost:8004/transactions/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${authToken}`,
+      },
+      body: JSON.stringify(transactionData),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('Backend transaction creation failed:', response.status, errorText);
+      
+      // Parse error response if it's JSON
+      let errorMessage = 'Failed to create transaction';
+      try {
+        const errorData = JSON.parse(errorText);
+        errorMessage = errorData.detail || errorData.message || errorMessage;
+      } catch {
+        errorMessage = errorText || errorMessage;
+      }
+
+      return NextResponse.json(
+        { error: errorMessage },
+        { status: response.status }
+      );
+    }
+
+    const transaction = await response.json();
+    return NextResponse.json(transaction);
+
+  } catch (error) {
+    console.error('Transaction creation error:', error);
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    );
+  }
+}
