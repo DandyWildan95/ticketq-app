@@ -5,13 +5,20 @@ import { getStatusColor } from '@/utils/styleHelpers';
 interface TransactionDetailProps {
   transaction: Transaction;
   onClose: () => void;
+  onCancel?: (transaction: Transaction) => void;
 }
 
 /**
  * Transaction detail view component
  * Displays comprehensive information about a single transaction
  */
-export default function TransactionDetail({ transaction, onClose }: TransactionDetailProps) {
+export default function TransactionDetail({ transaction, onClose, onCancel }: TransactionDetailProps) {
+  // Check if transaction can be cancelled
+  const canCancel = transaction.status === 'PENDING' || transaction.status === 'PROCESSING';
+  
+  // Show specific message for cancelled transactions
+  const isCancelled = transaction.status === 'CANCELLED';
+  const isCompleted = transaction.status === 'COMPLETED' || transaction.status === 'PAID';
   return (
     <div className="bg-white p-6 rounded-lg">
       <div className="flex items-center justify-between mb-6">
@@ -171,6 +178,33 @@ export default function TransactionDetail({ transaction, onClose }: TransactionD
                 </svg>
                 <span>Copy JSON Data</span>
               </button>
+
+              {/* Cancel Transaction Button or Status Message */}
+              {canCancel && onCancel ? (
+                <button
+                  onClick={() => onCancel(transaction)}
+                  className="w-full bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors flex items-center justify-center space-x-2"
+                >
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                  <span>Cancel Transaction</span>
+                </button>
+              ) : isCancelled ? (
+                <div className="w-full bg-gray-100 text-gray-600 px-4 py-2 rounded-lg flex items-center justify-center space-x-2">
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                  <span>Transaction Already Cancelled</span>
+                </div>
+              ) : isCompleted ? (
+                <div className="w-full bg-gray-100 text-gray-600 px-4 py-2 rounded-lg flex items-center justify-center space-x-2">
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                  <span>Transaction Cannot Be Cancelled</span>
+                </div>
+              ) : null}
             </div>
           </div>
         </div>

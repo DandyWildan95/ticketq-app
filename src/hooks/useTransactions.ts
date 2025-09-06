@@ -70,6 +70,37 @@ export function useTransactions() {
     }
   };
 
+  const cancelTransaction = async (id: number): Promise<Transaction> => {
+    try {
+      setError(null);
+      
+      const cancelledTransaction = await transactionApi.cancelTransaction(id);
+      
+      // Update the transaction in the list with the cancelled status
+      setTransactions(prev => 
+        prev.map(transaction => 
+          transaction.id === id ? cancelledTransaction : transaction
+        )
+      );
+      
+      console.log('Transaction cancelled successfully:', cancelledTransaction.id);
+      return cancelledTransaction;
+    } catch (err) {
+      console.error('Failed to cancel transaction:', err);
+      
+      if (err instanceof ApiError) {
+        if (err.status === 401) {
+          // Unauthorized - show error instead of redirecting
+          setError('Authentication required. Please refresh the page and try again.');
+          throw err;
+        }
+        throw err;
+      } else {
+        throw new Error('Failed to cancel transaction');
+      }
+    }
+  };
+
   useEffect(() => {
     fetchTransactions();
   }, [router]);
@@ -86,5 +117,6 @@ export function useTransactions() {
     creating,
     refreshTransactions,
     createTransaction,
+    cancelTransaction,
   };
 }

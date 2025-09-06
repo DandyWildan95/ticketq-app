@@ -245,6 +245,24 @@ export const transactionApi = {
     const data: Transaction = await response.json();
     return data;
   },
+
+  // Cancel transaction by ID
+  async cancelTransaction(id: number): Promise<Transaction> {
+    const response = await fetch(`/api/transactions/${id}/cancel`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new ApiError(errorData.error || 'Failed to cancel transaction', response.status);
+    }
+
+    const data: Transaction = await response.json();
+    return data;
+  },
 };
 
 // Token management utilities (updated for cookie-based auth)

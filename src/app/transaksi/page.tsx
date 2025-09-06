@@ -12,7 +12,7 @@ import {
   Modal,
   Notification,
 } from '@/components/shared';
-import { TransactionTable, CreateTransactionForm, TransactionDetail, TransactionSearch } from '@/components/transactions';
+import { TransactionTable, CreateTransactionForm, TransactionDetail, TransactionSearch, CancelTransactionConfirm } from '@/components/transactions';
 import AuthStatus from '@/components/auth/AuthStatus';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useTransaction } from '@/hooks/useTransaction';
@@ -21,7 +21,7 @@ import { CreateTransactionRequest, Transaction, ApiError } from '@/lib/api';
 
 export default function TransaksiPage() {
   const { user, loading: userLoading } = useUser();
-  const { transactions, loading, error, creating, refreshTransactions, createTransaction } = useTransactions();
+  const { transactions, loading, error, creating, refreshTransactions, createTransaction, cancelTransaction } = useTransactions();
   const { 
     transaction: selectedTransaction, 
     loading: transactionLoading, 
@@ -32,8 +32,13 @@ export default function TransaksiPage() {
   
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [transactionToCancel, setTransactionToCancel] = useState<Transaction | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
   const [showSuccessNotification, setShowSuccessNotification] = useState(false);
+  const [showCancelSuccessNotification, setShowCancelSuccessNotification] = useState(false);
   const [searchMode, setSearchMode] = useState(false);
   const [searchedTransaction, setSearchedTransaction] = useState<Transaction | null>(null);
 
@@ -97,6 +102,81 @@ export default function TransaksiPage() {
     setSearchedTransaction(null);
     clearTransaction();
   }, [clearTransaction]);
+
+  // Handle transaction cancel request
+  const handleCancelRequest = (transaction: Transaction) => {
+    // Close the detail modal first so the cancel modal can be seen
+    setShowDetailModal(false);
+    clearTransaction();
+    
+    // Then show the cancel confirmation modal
+    setTransactionToCancel(transaction);
+    setShowCancelModal(true);
+    setCancelError(null);
+  };
+
+  // Handle transaction cancellation confirmation
+  const handleCancelConfirm = async () => {
+    if (!transactionToCancel) return;
+
+    try {
+      setCancelling(true);
+      setCancelError(null);
+      
+      const cancelledTransaction = await cancelTransaction(transactionToCancel.id);
+      
+      // Update the selected transaction if it's the one being cancelled
+      if (selectedTransaction && selectedTransaction.id === transactionToCancel.id) {
+        await fetchTransaction(transactionToCancel.id);
+      }
+      
+      // Update searched transaction if it's the one being cancelled
+      if (searchedTransaction && searchedTransaction.id === transactionToCancel.id) {
+        setSearchedTransaction(cancelledTransaction);
+      }
+      
+      setShowCancelModal(false);
+      setTransactionToCancel(null);
+      setShowCancelSuccessNotification(true);
+      
+      console.log('Transaction cancelled successfully:', cancelledTransaction.order_number);
+    } catch (err) {
+      console.error('Transaction cancellation failed:', err);
+      if (err instanceof ApiError) {
+        // Handle specific error cases
+        if (err.status === 400) {
+          if (err.message.includes('already been cancelled')) {
+            setCancelError('This transaction has already been cancelled');
+          } else if (err.message.includes('already completed') || err.message.includes('already paid')) {
+            setCancelError('Cannot cancel a completed or paid transaction');
+          } else {
+            setCancelError(err.message);
+          }
+        } else if (err.status === 403) {
+          setCancelError('You do not have permission to cancel this transaction');
+        } else {
+          setCancelError(err.message);
+        }
+      } else {
+        setCancelError('Failed to cancel transaction');
+      }
+    } finally {
+      setCancelling(false);
+    }
+  };
+
+  // Handle cancel modal close
+  const handleCancelModalClose = () => {
+    setShowCancelModal(false);
+    setTransactionToCancel(null);
+    setCancelError(null);
+    
+    // Optionally, you could reopen the detail modal if user wants to go back
+    // This is commented out to keep it simple, but can be enabled if needed
+    // if (selectedTransaction) {
+    //   setShowDetailModal(true);
+    // }
+  };
 
   // Loading state - show loading if either user or transactions are loading
   if (loading || userLoading) {
@@ -258,6 +338,43 @@ export default function TransaksiPage() {
         onClose={() => setShowSuccessNotification(false)}
       />
 
+      {/* Cancel Success Notification */}
+      <Notification
+        type="success"
+        title="Transaksi Berhasil Dibatalkan"
+        message="Transaksi telah berhasil dibatalkan."
+        isVisible={showCancelSuccessNotification}
+        onClose={() => setShowCancelSuccessNotification(false)}
+      />
+
+      {/* Cancel Transaction Modal */}
+      <Modal
+        isOpen={showCancelModal}
+        onClose={handleCancelModalClose}
+        size="lg"
+      >
+        {cancelError && (
+          <div className="p-6 pb-0">
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+              <div className="flex items-center">
+                <svg className="h-5 w-5 text-red-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
+                </svg>
+                <p className="text-red-700">{cancelError}</p>
+              </div>
+            </div>
+          </div>
+        )}
+        {transactionToCancel && (
+          <CancelTransactionConfirm
+            transaction={transactionToCancel}
+            onConfirm={handleCancelConfirm}
+            onCancel={handleCancelModalClose}
+            loading={cancelling}
+          />
+        )}
+      </Modal>
+
       {/* Transaction Detail Modal */}
       <Modal
         isOpen={showDetailModal}
@@ -279,6 +396,7 @@ export default function TransaksiPage() {
           <TransactionDetail 
             transaction={selectedTransaction}
             onClose={handleDetailModalClose}
+            onCancel={handleCancelRequest}
           />
         ) : null}
       </Modal>
