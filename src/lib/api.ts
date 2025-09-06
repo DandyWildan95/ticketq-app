@@ -311,30 +311,16 @@ export const transactionApi = {
 
 // Orders API
 export const orderApi = {
-  // Get all orders with pagination and filtering
-  async getOrders(params?: PaginationParams & OrderFilters): Promise<OrdersResponse> {
+  // Get all orders with pagination only (filtering done client-side)
+  async getOrders(params?: PaginationParams): Promise<OrdersResponse> {
     const searchParams = new URLSearchParams();
     
-    // Add pagination parameters
+    // Add pagination parameters only
     if (params?.skip !== undefined) {
       searchParams.append('skip', params.skip.toString());
     }
     if (params?.limit !== undefined) {
       searchParams.append('limit', params.limit.toString());
-    }
-    
-    // Add filter parameters
-    if (params?.status) {
-      searchParams.append('status', params.status);
-    }
-    if (params?.service_type) {
-      searchParams.append('service_type', params.service_type);
-    }
-    if (params?.email) {
-      searchParams.append('email', params.email);
-    }
-    if (params?.order_number) {
-      searchParams.append('order_number', params.order_number);
     }
 
     const url = `/api/orders${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;

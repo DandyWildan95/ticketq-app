@@ -20,7 +20,16 @@ import { Order, OrderFilters as OrderFiltersType } from '@/lib/api';
 
 export default function OrdersPage() {
   const { user, loading: userLoading } = useUser();
-  const { orders, pagination: ordersPagination, loading, error, fetchOrders } = useOrders();
+  const { 
+    orders, 
+    pagination: ordersPagination, 
+    loading, 
+    error, 
+    fetchOrders,
+    filterOptions,
+    allOrdersCount,
+    hasMoreData 
+  } = useOrders();
   const { 
     order: selectedOrder, 
     loading: orderLoading, 
@@ -133,8 +142,8 @@ export default function OrdersPage() {
           title="Daftar Pesanan"
           subtitle={
             hasActiveFilters 
-              ? `${ordersPagination.total} pesanan ditemukan (filtered)`
-              : `Total ${ordersPagination.total} pesanan`
+              ? `${ordersPagination.total} pesanan ditemukan (filtered from ${allOrdersCount} total)`
+              : `Total ${ordersPagination.total} pesanan ${hasMoreData ? `(${allOrdersCount} loaded, loading more...)` : ''}`
           }
           actionButton={headerActions}
         />
@@ -150,6 +159,7 @@ export default function OrdersPage() {
           onFiltersChange={handleFiltersChange}
           onClear={handleClearFilters}
           loading={loading}
+          filterOptions={filterOptions}
         />
 
         {/* Orders Content */}

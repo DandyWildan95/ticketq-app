@@ -1,21 +1,29 @@
 import { useState, useEffect } from 'react';
 import { OrderFilters } from '@/lib/api';
 
+interface FilterOptions {
+  statuses: string[];
+  serviceTypes: string[];
+}
+
 interface OrderFiltersProps {
   filters: OrderFilters;
   onFiltersChange: (filters: OrderFilters) => void;
   onClear: () => void;
   loading?: boolean;
+  filterOptions?: FilterOptions;
 }
 
 /**
  * Orders filtering component with status, service type, email, and order number filters
+ * Uses dynamic filter options when available, falls back to static options
  */
 export default function OrderFiltersComponent({
   filters,
   onFiltersChange,
   onClear,
   loading = false,
+  filterOptions,
 }: OrderFiltersProps) {
   const [localFilters, setLocalFilters] = useState<OrderFilters>(filters);
 
@@ -48,6 +56,10 @@ export default function OrderFiltersComponent({
   const hasActiveFilters = Object.values(filters).some(value => value && value.trim() !== '');
   const hasChanges = JSON.stringify(localFilters) !== JSON.stringify(filters);
 
+  // Use dynamic options when available, fall back to static options
+  const statusOptions = filterOptions?.statuses || ['DRAFT', 'CONFIRMED', 'PAID', 'CANCELLED', 'COMPLETED'];
+  const serviceTypeOptions = filterOptions?.serviceTypes || ['FLIGHTS', 'HOTELS', 'TRAINS', 'BUSES'];
+
   return (
     <div className="bg-white p-4 border-b border-gray-200">
       <div className="flex flex-wrap items-end gap-4">
@@ -64,11 +76,11 @@ export default function OrderFiltersComponent({
             className="border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-blue-500 focus:border-blue-500 disabled:opacity-50"
           >
             <option value="">All Statuses</option>
-            <option value="DRAFT">Draft</option>
-            <option value="CONFIRMED">Confirmed</option>
-            <option value="PAID">Paid</option>
-            <option value="CANCELLED">Cancelled</option>
-            <option value="COMPLETED">Completed</option>
+            {statusOptions.map(status => (
+              <option key={status} value={status}>
+                {status.charAt(0) + status.slice(1).toLowerCase()}
+              </option>
+            ))}
           </select>
         </div>
 
@@ -85,10 +97,11 @@ export default function OrderFiltersComponent({
             className="border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-blue-500 focus:border-blue-500 disabled:opacity-50"
           >
             <option value="">All Services</option>
-            <option value="FLIGHTS">Flights</option>
-            <option value="HOTELS">Hotels</option>
-            <option value="TRAINS">Trains</option>
-            <option value="BUSES">Buses</option>
+            {serviceTypeOptions.map(serviceType => (
+              <option key={serviceType} value={serviceType}>
+                {serviceType.charAt(0) + serviceType.slice(1).toLowerCase()}
+              </option>
+            ))}
           </select>
         </div>
 
@@ -180,6 +193,11 @@ export default function OrderFiltersComponent({
           )}
         </div>
       )}
+
+      {/* Client-side Filtering Info */}
+      <div className="mt-2 text-xs text-gray-500">
+        <span>✨ Filters are applied instantly on the client-side for better performance</span>
+      </div>
     </div>
   );
 }

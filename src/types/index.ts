@@ -57,3 +57,50 @@ export interface NavigationStep {
   isActive: boolean;
   isCompleted: boolean;
 }
+
+// Orders Management Types
+
+export interface Flight {
+  flight_number: string;
+  departure_airport: string;
+  arrival_airport: string;
+  departure_time: string;
+  arrival_time: string;
+  price: number;
+  airline: string;
+  duration: string;
+  stops: number;
+}
+
+export interface Order {
+  id: number;
+  order_number: string;
+  email?: string;
+  status: string;
+  service_type: string;
+  total_amount: number;
+  created_at: string;
+  updated_at: string;
+  flights: Flight[];
+  metadata?: Record<string, any>;
+}
+
+export interface OrdersResponse {
+  items: Order[];
+  total: number;
+  page: number;
+  size: number;
+  pages: number;
+}
+
+export interface OrderFilters {
+  status?: string;
+  service_type?: string;
+  email?: string;
+  order_number?: string;
+}
+
+export interface PaginationParams {
+  skip?: number;
+  limit?: number;
+}
