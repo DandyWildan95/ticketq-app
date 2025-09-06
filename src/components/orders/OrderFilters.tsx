@@ -58,7 +58,7 @@ export default function OrderFiltersComponent({
 
   // Use dynamic options when available, fall back to static options
   const statusOptions = filterOptions?.statuses || ['DRAFT', 'CONFIRMED', 'PAID', 'CANCELLED', 'COMPLETED'];
-  const serviceTypeOptions = filterOptions?.serviceTypes || ['FLIGHTS', 'HOTELS', 'TRAINS', 'BUSES'];
+  const serviceTypeOptions = filterOptions?.serviceTypes || ['FLIGHTS', 'HOTELS', 'FERRIES', 'PPOB'];
 
   return (
     <div className="bg-white p-4 border-b border-gray-200">
