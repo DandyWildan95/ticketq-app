@@ -27,8 +27,8 @@ export function useTransactions() {
       
       if (err instanceof ApiError) {
         if (err.status === 401) {
-          // Unauthorized - redirect to login
-          router.push('/login');
+          // Unauthorized - show error instead of redirecting
+          setError('Authentication required. Please refresh the page and try again.');
           return;
         }
         setError(err.message);
@@ -57,8 +57,8 @@ export function useTransactions() {
       
       if (err instanceof ApiError) {
         if (err.status === 401) {
-          // Unauthorized - redirect to login
-          router.push('/login');
+          // Unauthorized - show error instead of redirecting
+          setError('Authentication required. Please refresh the page and try again.');
           throw err;
         }
         throw err;

@@ -4,14 +4,30 @@ import { getStatusColor } from '@/utils/styleHelpers';
 
 interface TransactionTableProps {
   transactions: Transaction[];
+  onTransactionClick?: (transaction: Transaction) => void;
 }
 
 /**
  * Transaction table row component for better organization
  */
-function TransactionRow({ transaction }: { transaction: Transaction }) {
+function TransactionRow({ 
+  transaction, 
+  onTransactionClick 
+}: { 
+  transaction: Transaction;
+  onTransactionClick?: (transaction: Transaction) => void;
+}) {
+  const handleRowClick = () => {
+    if (onTransactionClick) {
+      onTransactionClick(transaction);
+    }
+  };
+
   return (
-    <tr className="hover:bg-gray-50">
+    <tr 
+      className={`hover:bg-gray-50 ${onTransactionClick ? 'cursor-pointer' : ''}`}
+      onClick={handleRowClick}
+    >
       {/* Order & Email Column */}
       <td className="px-6 py-4 whitespace-nowrap">
         <div>
@@ -95,7 +111,7 @@ function TransactionRow({ transaction }: { transaction: Transaction }) {
  * Reusable transaction table component
  * Displays transaction data in a structured table format
  */
-export default function TransactionTable({ transactions }: TransactionTableProps) {
+export default function TransactionTable({ transactions, onTransactionClick }: TransactionTableProps) {
   return (
     <div className="overflow-x-auto">
       <table className="min-w-full divide-y divide-gray-200">
@@ -103,6 +119,11 @@ export default function TransactionTable({ transactions }: TransactionTableProps
           <tr>
             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
               Order & Email
+              {onTransactionClick && (
+                <div className="text-gray-400 font-normal mt-1 text-xs">
+                  Click row to view details
+                </div>
+              )}
             </th>
             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
               Amount & Status
@@ -120,7 +141,11 @@ export default function TransactionTable({ transactions }: TransactionTableProps
         </thead>
         <tbody className="bg-white divide-y divide-gray-200">
           {transactions.map((transaction) => (
-            <TransactionRow key={transaction.id} transaction={transaction} />
+            <TransactionRow 
+              key={transaction.id} 
+              transaction={transaction} 
+              onTransactionClick={onTransactionClick}
+            />
           ))}
         </tbody>
       </table>

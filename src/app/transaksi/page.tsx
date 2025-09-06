@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
 import {
   LoadingState,
@@ -12,17 +12,30 @@ import {
   Modal,
   Notification,
 } from '@/components/shared';
-import { TransactionTable, CreateTransactionForm } from '@/components/transactions';
+import { TransactionTable, CreateTransactionForm, TransactionDetail, TransactionSearch } from '@/components/transactions';
+import AuthStatus from '@/components/auth/AuthStatus';
 import { useTransactions } from '@/hooks/useTransactions';
+import { useTransaction } from '@/hooks/useTransaction';
 import { useUser } from '@/lib/useUser';
-import { CreateTransactionRequest, ApiError } from '@/lib/api';
+import { CreateTransactionRequest, Transaction, ApiError } from '@/lib/api';
 
 export default function TransaksiPage() {
   const { user, loading: userLoading } = useUser();
   const { transactions, loading, error, creating, refreshTransactions, createTransaction } = useTransactions();
+  const { 
+    transaction: selectedTransaction, 
+    loading: transactionLoading, 
+    error: transactionError,
+    fetchTransaction,
+    clearTransaction 
+  } = useTransaction();
+  
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showDetailModal, setShowDetailModal] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [showSuccessNotification, setShowSuccessNotification] = useState(false);
+  const [searchMode, setSearchMode] = useState(false);
+  const [searchedTransaction, setSearchedTransaction] = useState<Transaction | null>(null);
 
   // Handle transaction creation
   const handleCreateTransaction = async (transactionData: CreateTransactionRequest) => {
@@ -41,6 +54,49 @@ export default function TransaksiPage() {
       }
     }
   };
+
+  // Handle transaction row click to view details
+  const handleTransactionClick = async (transaction: Transaction) => {
+    try {
+      await fetchTransaction(transaction.id);
+      setShowDetailModal(true);
+    } catch (err) {
+      console.error('Failed to fetch transaction details:', err);
+      // Error is handled by the useTransaction hook
+    }
+  };
+
+  // Handle detail modal close
+  const handleDetailModalClose = () => {
+    setShowDetailModal(false);
+    clearTransaction();
+  };
+
+  // Handle transaction search
+  const handleTransactionSearch = useCallback(async (id: number | null) => {
+    if (id === null) {
+      setSearchMode(false);
+      setSearchedTransaction(null);
+      clearTransaction();
+      return;
+    }
+
+    try {
+      setSearchMode(true);
+      const transaction = await fetchTransaction(id);
+      setSearchedTransaction(transaction);
+    } catch (err) {
+      console.error('Search failed:', err);
+      setSearchedTransaction(null);
+    }
+  }, [fetchTransaction, clearTransaction]);
+
+  // Handle search clear
+  const handleSearchClear = useCallback(() => {
+    setSearchMode(false);
+    setSearchedTransaction(null);
+    clearTransaction();
+  }, [clearTransaction]);
 
   // Loading state - show loading if either user or transactions are loading
   if (loading || userLoading) {
@@ -75,10 +131,12 @@ export default function TransaksiPage() {
         </svg>
         <span>Buat Transaksi (API test)</span>
       </button>
-      <RefreshButton 
-        onRefresh={refreshTransactions}
-        loading={loading}
-      />
+      {!searchMode && (
+        <RefreshButton 
+          onRefresh={refreshTransactions}
+          loading={loading}
+        />
+      )}
     </div>
   );
 
@@ -88,21 +146,75 @@ export default function TransaksiPage() {
         {/* Page Header */}
         <PageHeader 
           title="Daftar Transaksi"
-          subtitle={`Total ${transactions.length} transaksi ditemukan`}
+          subtitle={searchMode 
+            ? `Hasil pencarian ${searchedTransaction ? '(1 transaksi ditemukan)' : '(tidak ditemukan)'}`
+            : `Total ${transactions.length} transaksi ditemukan`
+          }
           actionButton={headerActions}
         />
 
-        {/* Transactions Content */}
-        {transactions.length === 0 ? (
-          <EmptyState 
-            title="Tidak Ada Transaksi"
-            description="Belum ada transaksi yang tercatat dalam sistem."
+        {/* Authentication Status (for debugging) */}
+        <div className="p-6 pb-0">
+          <AuthStatus />
+        </div>
+
+        {/* Transaction Search */}
+        <div className="p-6 border-b border-gray-200">
+          <TransactionSearch
+            onSearch={handleTransactionSearch}
+            loading={transactionLoading}
+            error={transactionError}
+            onClear={handleSearchClear}
           />
+        </div>
+
+        {/* Transactions Content */}
+        {searchMode ? (
+          // Search Results
+          searchedTransaction ? (
+            <div className="p-6">
+              <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
+                <div className="flex items-center">
+                  <svg className="h-5 w-5 text-green-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                  <p className="text-green-700">Transaksi ditemukan! Klik untuk melihat detail.</p>
+                </div>
+              </div>
+              <TransactionTable 
+                transactions={[searchedTransaction]} 
+                onTransactionClick={handleTransactionClick}
+              />
+            </div>
+          ) : transactionError ? (
+            <div className="p-6">
+              <EmptyState 
+                title="Transaksi Tidak Ditemukan"
+                description="ID transaksi yang dicari tidak ada dalam sistem."
+                icon={
+                  <svg className="mx-auto h-12 w-12 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                }
+              />
+            </div>
+          ) : null
         ) : (
-          <>
-            <TransactionTable transactions={transactions} />
-            <StatsSummary transactions={transactions} />
-          </>
+          // Regular Transaction List
+          transactions.length === 0 ? (
+            <EmptyState 
+              title="Tidak Ada Transaksi"
+              description="Belum ada transaksi yang tercatat dalam sistem."
+            />
+          ) : (
+            <>
+              <TransactionTable 
+                transactions={transactions} 
+                onTransactionClick={handleTransactionClick}
+              />
+              <StatsSummary transactions={transactions} />
+            </>
+          )
         )}
       </div>
 
@@ -145,6 +257,31 @@ export default function TransaksiPage() {
         isVisible={showSuccessNotification}
         onClose={() => setShowSuccessNotification(false)}
       />
+
+      {/* Transaction Detail Modal */}
+      <Modal
+        isOpen={showDetailModal}
+        onClose={handleDetailModalClose}
+        size="2xl"
+      >
+        {transactionLoading ? (
+          <div className="p-6">
+            <LoadingState message="Memuat detail transaksi..." />
+          </div>
+        ) : transactionError ? (
+          <div className="p-6">
+            <ErrorState 
+              message={transactionError} 
+              onRetry={() => selectedTransaction && fetchTransaction(selectedTransaction.id)} 
+            />
+          </div>
+        ) : selectedTransaction ? (
+          <TransactionDetail 
+            transaction={selectedTransaction}
+            onClose={handleDetailModalClose}
+          />
+        ) : null}
+      </Modal>
     </DashboardLayout>
   );
 }

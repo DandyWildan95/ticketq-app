@@ -2,18 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
-  async rewrites() {
-    return [
-      {
-        source: '/api/auth/:path*',
-        destination: 'http://localhost:8001/auth/:path*' // Proxy to Auth Service
-      },
-      {
-        source: '/api/transactions/:path*', 
-        destination: 'http://localhost:8004/transactions/:path*' // Proxy to Transaction Service
-      }
-    ];
-  },
+  // Note: Removed rewrites to use proper Next.js API routes with authentication
+  // The API routes in /api/* handle authentication and proxy to backend services
+  
   // Enable CORS for development
   async headers() {
     return [
