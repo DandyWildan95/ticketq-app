@@ -50,6 +50,50 @@ export interface TransactionItem {
   metadata?: Record<string, any>;
 }
 
+export interface OrderItem {
+  name: string;
+  price: number;
+  quantity: number;
+  description?: string;
+  metadata?: Record<string, any>;
+}
+
+export interface Order {
+  id: number;
+  email: string;
+  order_number: string;
+  service_type: string;
+  items: OrderItem[];
+  subtotal: number;
+  tax: number;
+  discount: number;
+  total: number;
+  status: string;
+  metadata: Record<string, any>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OrdersResponse {
+  items: Order[];
+  total: number;
+  page: number;
+  size: number;
+  pages: number;
+}
+
+export interface OrderFilters {
+  status?: string;
+  service_type?: string;
+  email?: string;
+  order_number?: string;
+}
+
+export interface PaginationParams {
+  skip?: number;
+  limit?: number;
+}
+
 export interface CreateTransactionRequest {
   email: string;
   transaction_type: string;
@@ -261,6 +305,83 @@ export const transactionApi = {
     }
 
     const data: Transaction = await response.json();
+    return data;
+  },
+};
+
+// Orders API
+export const orderApi = {
+  // Get all orders with pagination and filtering
+  async getOrders(params?: PaginationParams & OrderFilters): Promise<OrdersResponse> {
+    const searchParams = new URLSearchParams();
+    
+    // Add pagination parameters
+    if (params?.skip !== undefined) {
+      searchParams.append('skip', params.skip.toString());
+    }
+    if (params?.limit !== undefined) {
+      searchParams.append('limit', params.limit.toString());
+    }
+    
+    // Add filter parameters
+    if (params?.status) {
+      searchParams.append('status', params.status);
+    }
+    if (params?.service_type) {
+      searchParams.append('service_type', params.service_type);
+    }
+    if (params?.email) {
+      searchParams.append('email', params.email);
+    }
+    if (params?.order_number) {
+      searchParams.append('order_number', params.order_number);
+    }
+
+    const url = `/api/orders${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
+    
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new ApiError(errorData.error || 'Failed to fetch orders', response.status);
+    }
+
+    const data = await response.json();
+    
+    // If backend returns array directly (non-paginated), transform to paginated format
+    if (Array.isArray(data)) {
+      return {
+        items: data,
+        total: data.length,
+        page: 1,
+        size: data.length,
+        pages: 1,
+      };
+    }
+    
+    return data;
+  },
+
+  // Get order by ID
+  async getOrder(id: number): Promise<Order> {
+    const response = await fetch(`/api/orders/${id}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new ApiError(errorData.error || 'Failed to fetch order', response.status);
+    }
+
+    const data: Order = await response.json();
     return data;
   },
 };

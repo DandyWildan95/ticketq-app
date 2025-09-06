@@ -9,3 +9,4 @@ export { default as RefreshButton } from './RefreshButton';
 export { default as StatsSummary } from './StatsSummary';
 export { default as Modal } from './Modal';
 export { default as Notification } from './Notification';
+export { default as Pagination } from './Pagination';
