@@ -37,6 +37,9 @@ export interface PriceBreakdown {
 export interface PaymentMethod {
   type: 'bank-transfer' | 'dana';
   selectedBank?: 'BCA' | 'Mandiri' | 'BNI';
+  transactionId?: string;
+  orderId?: string;
+  paymentStatus?: 'pending' | 'success' | 'failed' | 'expired';
 }
 
 export type StepType = 'data-pemesanan' | 'review' | 'pembayaran-1' | 'pembayaran-2' | 'pembayaran-3' | 'pembayaran-6';
