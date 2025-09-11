@@ -20,7 +20,6 @@ export default function CreateTransactionForm({
   const [formData, setFormData] = useState<CreateTransactionRequest>({
     email: 'johndoe@example.com',
     transaction_type: 'BOOKING',
-    amount: 885000,
     currency: 'IDR',
     service_type: 'FLIGHTS',
     items: [
@@ -41,13 +40,17 @@ export default function CreateTransactionForm({
     tax: 85000,
     discount: 50000,
     total: 885000,
-    payment_method: 'CREDIT_CARD',
+    payment_method: 'credit_card',
     payment_gateway: 'MIDTRANS',
-    metadata: {
-      order_id: 'ORD-79AFA780',
+    transaction_metadata: {
       passenger_name: 'John Doe',
       booking_reference: 'TQ-FL-001',
       ip_address: '192.168.1.100'
+    },
+    payment_metadata: {
+      bank_name: 'BCA',
+      card_last_digits: '1234',
+      card_type: 'visa'
     }
   });
 
@@ -75,12 +78,23 @@ export default function CreateTransactionForm({
     }));
   };
 
-  // Handle metadata changes
-  const handleMetadataChange = (key: string, value: string) => {
+  // Handle transaction metadata changes
+  const handleTransactionMetadataChange = (key: string, value: string) => {
     setFormData(prev => ({
       ...prev,
-      metadata: {
-        ...prev.metadata,
+      transaction_metadata: {
+        ...prev.transaction_metadata,
+        [key]: value
+      }
+    }));
+  };
+
+  // Handle payment metadata changes
+  const handlePaymentMetadataChange = (key: string, value: string) => {
+    setFormData(prev => ({
+      ...prev,
+      payment_metadata: {
+        ...prev.payment_metadata,
         [key]: value
       }
     }));
@@ -110,7 +124,7 @@ export default function CreateTransactionForm({
 
     if (!formData.email) newErrors.email = 'Email is required';
     if (!formData.transaction_type) newErrors.transaction_type = 'Transaction type is required';
-    if (formData.amount <= 0) newErrors.amount = 'Amount must be greater than 0';
+    if (formData.total <= 0) newErrors.total = 'Total amount must be greater than 0';
     if (!formData.currency) newErrors.currency = 'Currency is required';
     if (!formData.service_type) newErrors.service_type = 'Service type is required';
     if (formData.items.length === 0) newErrors.items = 'At least one item is required';
@@ -252,8 +266,8 @@ export default function CreateTransactionForm({
             </label>
             <input
               type="number"
-              value={formData.amount}
-              onChange={(e) => handleFieldChange('amount', parseInt(e.target.value) || 0)}
+              value={formData.total}
+              onChange={(e) => handleFieldChange('total', parseInt(e.target.value) || 0)}
               className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-blue focus:border-transparent"
               required
             />
@@ -272,12 +286,12 @@ export default function CreateTransactionForm({
               className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-blue focus:border-transparent"
               required
             >
-              <option value="CREDIT_CARD">CREDIT_CARD</option>
-              <option value="DEBIT_CARD">DEBIT_CARD</option>
-              <option value="BANK_TRANSFER">BANK_TRANSFER</option>
-              <option value="E_WALLET">E_WALLET</option>
-              <option value="VIRTUAL_ACCOUNT">VIRTUAL_ACCOUNT</option>
-              <option value="CASH">CASH</option>
+              <option value="credit_card">Credit Card</option>
+              <option value="debit_card">Debit Card</option>
+              <option value="bank_transfer">Bank Transfer</option>
+              <option value="e_wallet">E-Wallet</option>
+              <option value="virtual_account">Virtual Account</option>
+              <option value="cash">Cash</option>
             </select>
           </div>
 

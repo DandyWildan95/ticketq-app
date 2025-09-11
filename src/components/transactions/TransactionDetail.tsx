@@ -124,6 +124,19 @@ export default function TransactionDetail({ transaction, onClose, onCancel }: Tr
                   {transaction.gateway_transaction_id || 'Not Available'}
                 </span>
               </div>
+              {transaction.payment_url && (
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Payment URL:</span>
+                  <a 
+                    href={transaction.payment_url} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="font-medium text-blue-600 hover:text-blue-800 underline max-w-xs truncate"
+                  >
+                    Open Payment Page
+                  </a>
+                </div>
+              )}
             </div>
           </div>
 

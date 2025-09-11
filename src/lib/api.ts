@@ -38,6 +38,7 @@ export interface Transaction {
   payment_gateway: string | null;
   gateway_transaction_id: string | null;
   metadata: Record<string, any>;
+  payment_url?: string;
   created_at: string;
   updated_at: string;
 }
@@ -97,7 +98,6 @@ export interface PaginationParams {
 export interface CreateTransactionRequest {
   email: string;
   transaction_type: string;
-  amount: number;
   currency: string;
   service_type: string;
   items: TransactionItem[];
@@ -107,7 +107,8 @@ export interface CreateTransactionRequest {
   total: number;
   payment_method: string;
   payment_gateway: string;
-  metadata?: Record<string, any>;
+  transaction_metadata?: Record<string, any>;
+  payment_metadata?: Record<string, any>;
 }
 
 export interface ApiError {
