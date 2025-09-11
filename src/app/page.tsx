@@ -16,6 +16,7 @@ import PaymentSuccessStep from '@/components/steps/PaymentSuccessStep';
 import { useAppContext } from '@/lib/AppContext';
 import { useStepNavigation } from '@/lib/useStepNavigation';
 import { useState, useEffect } from 'react';
+import FerryTicketDashboard from "@/components/organisms/FerryTicketDashboard";
 
 // Main App Component
 function TiketQApp() {
@@ -447,8 +448,13 @@ function TiketQApp() {
 // Root component with AppProvider
 export default function Home() {
   return (
-    <AppProvider>
-      <TiketQApp />
-    </AppProvider>
+    <>
+      <AppProvider>
+        <TiketQApp />
+      </AppProvider>
+      <div>
+        <FerryTicketDashboard />
+      </div>
+    </>
   );
 }
