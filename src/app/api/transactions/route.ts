@@ -18,8 +18,8 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const queryString = searchParams.toString();
     const url = queryString 
-      ? `http://localhost:8004/transactions/?${queryString}`
-      : 'http://localhost:8004/transactions/';
+      ? `http://localhost:8000/transactions/?${queryString}`
+      : 'http://localhost:8000/transactions/';
 
     // Call the transaction service backend
     const response = await fetch(url, {
@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
     const transactionData = await request.json();
 
     // Forward request to backend transaction service
-    const response = await fetch('http://localhost:8004/transactions/', {
+    const response = await fetch('http://localhost:8000/transactions/', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

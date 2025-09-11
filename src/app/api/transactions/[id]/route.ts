@@ -31,13 +31,13 @@ export async function GET(
     }
 
     console.log(`Fetching transaction ${id} with auth token: ${authToken.substring(0, 20)}...`);
-    console.log(`Full request URL: http://localhost:8004/transactions/${id}`);
+    console.log(`Full request URL: http://localhost:8000/transactions/${id}`);
     console.log(`Authorization header: Bearer ${authToken.substring(0, 30)}...`);
 
     // Forward request to backend transaction service
     let response;
     try {
-      response = await fetch(`http://localhost:8004/transactions/${id}`, {
+      response = await fetch(`http://localhost:8000/transactions/${id}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
