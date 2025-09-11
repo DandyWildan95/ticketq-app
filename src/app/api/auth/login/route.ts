@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Call your backend API
-    const backendResponse = await fetch('http://localhost:8001/auth/login', {
+    const backendResponse = await fetch('http://localhost:8000/auth/login', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
@@ -27,11 +27,22 @@ export async function POST(request: NextRequest) {
     });
 
     if (!backendResponse.ok) {
-      const errorText = await backendResponse.text();
-      return NextResponse.json(
-        { error: errorText || 'Authentication failed' },
-        { status: backendResponse.status }
-      );
+      try {
+        // Try to parse as JSON first (backend returns JSON error format)
+        const errorData = await backendResponse.json();
+        const errorMessage = errorData.detail || errorData.message || 'Authentication failed';
+        return NextResponse.json(
+          { error: errorMessage },
+          { status: backendResponse.status }
+        );
+      } catch {
+        // Fall back to text if JSON parsing fails
+        const errorText = await backendResponse.text();
+        return NextResponse.json(
+          { error: errorText || 'Authentication failed' },
+          { status: backendResponse.status }
+        );
+      }
     }
 
     const data = await backendResponse.json();

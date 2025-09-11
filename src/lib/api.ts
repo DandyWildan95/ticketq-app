@@ -158,41 +158,65 @@ export const authApi = {
     formData.append('username', credentials.username);
     formData.append('password', credentials.password);
 
-    const response = await fetch('/api/auth/login', {
-      method: 'POST',
-      body: formData,
-    });
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        body: formData,
+      });
 
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new ApiError(errorData.error || 'Login failed', response.status);
+      if (!response.ok) {
+        const errorData = await response.json();
+        // Create a more specific error without logging to console
+        const errorMessage = errorData.error || 'Login failed';
+        throw new ApiError(errorMessage, response.status);
+      }
+
+      const data: LoginResponse = await response.json();
+      return data;
+    } catch (error) {
+      // If it's already an ApiError, just re-throw it
+      if (error instanceof ApiError) {
+        throw error;
+      }
+      
+      // For network errors or other unexpected errors
+      throw new ApiError('Tidak dapat terhubung ke server', 0);
     }
-
-    const data: LoginResponse = await response.json();
-    return data;
   },
 
   // Register new user using Next.js API route  
   async register(email: string, password: string): Promise<RegisterResponse> {
-    const response = await fetch('/api/auth/register', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ 
-        email, 
-        password, 
-        role: 'user' // Default role for registration
-      }),
-    });
+    try {
+      const response = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ 
+          email, 
+          password, 
+          role: 'user' // Default role for registration
+        }),
+      });
 
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new ApiError(errorData.error || 'Registration failed', response.status);
+      if (!response.ok) {
+        const errorData = await response.json();
+        // Create a more specific error without logging to console
+        const errorMessage = errorData.error || 'Registration failed';
+        throw new ApiError(errorMessage, response.status);
+      }
+
+      const data: RegisterResponse = await response.json();
+      return data;
+    } catch (error) {
+      // If it's already an ApiError, just re-throw it
+      if (error instanceof ApiError) {
+        throw error;
+      }
+      
+      // For network errors or other unexpected errors
+      throw new ApiError('Tidak dapat terhubung ke server', 0);
     }
-
-    const data: RegisterResponse = await response.json();
-    return data;
   },
 
   // Logout using Next.js API route (clears httpOnly cookies)
