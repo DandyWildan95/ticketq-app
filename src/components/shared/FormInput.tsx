@@ -14,10 +14,12 @@ interface FormInputProps {
   pattern?: string;
   maxLength?: number;
   tooltip?: string;
+  disabled?: boolean;
   prefixSelect?: {
     value: string;
     onChange: (value: string) => void;
     options: { value: string; label: string }[];
+    disabled?: boolean;
   };
 }
 
@@ -33,6 +35,7 @@ const FormInput = forwardRef<HTMLInputElement, FormInputProps>(({
   pattern,
   maxLength,
   tooltip,
+  disabled = false,
   prefixSelect
 }, ref) => {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -71,11 +74,13 @@ const FormInput = forwardRef<HTMLInputElement, FormInputProps>(({
               <select
                 value={prefixSelect.value}
                 onChange={(e) => prefixSelect.onChange(e.target.value)}
+                disabled={prefixSelect.disabled || disabled}
                 className={`
                   h-12 md:h-[60px] px-3 md:px-4 py-2 
                   bg-white border-2 border-r-0 rounded-l-lg md:rounded-l-[10px] rounded-r-none
                   text-base md:text-xl lg:text-2xl font-semibold
                   focus:outline-none transition-all duration-200
+                  ${disabled || prefixSelect.disabled ? 'bg-gray-100 cursor-not-allowed' : ''}
                   ${error 
                     ? 'border-red-500 text-red-600 bg-red-50' 
                     : 'border-gray-border text-black focus:border-primary-blue'
@@ -98,11 +103,13 @@ const FormInput = forwardRef<HTMLInputElement, FormInputProps>(({
                 placeholder={placeholder}
                 pattern={pattern}
                 maxLength={maxLength}
+                disabled={disabled}
                 className={`
                   flex-1 h-12 md:h-[60px] px-3 md:px-4 py-2 
                   bg-white border-2 rounded-r-lg md:rounded-r-[10px] rounded-l-none
                   text-base md:text-xl lg:text-2xl font-semibold
                   focus:outline-none transition-all duration-200
+                  ${disabled ? 'bg-gray-100 cursor-not-allowed' : ''}
                   ${error 
                     ? 'border-red-500 text-red-600 bg-red-50' 
                     : 'border-gray-border text-black focus:border-primary-blue'
@@ -120,11 +127,13 @@ const FormInput = forwardRef<HTMLInputElement, FormInputProps>(({
               placeholder={placeholder}
               pattern={pattern}
               maxLength={maxLength}
+              disabled={disabled}
               className={`
                 w-full h-12 md:h-[60px] px-3 md:px-4 py-2 
                 bg-white border-2 rounded-lg md:rounded-[10px]
                 text-base md:text-xl lg:text-2xl font-semibold
                 focus:outline-none transition-all duration-200
+                ${disabled ? 'bg-gray-100 cursor-not-allowed' : ''}
                 ${error 
                   ? 'border-red-500 text-red-600 bg-red-50' 
                   : 'border-gray-border text-black focus:border-primary-blue'

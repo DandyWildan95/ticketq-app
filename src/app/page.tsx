@@ -30,6 +30,9 @@ function TiketQApp() {
   
   // Track which fields the user has interacted with
   const [touchedFields, setTouchedFields] = useState<Set<string>>(new Set());
+  
+  // State for "same as booker" checkbox
+  const [isSameAsBooker, setIsSameAsBooker] = useState(false);
 
   const handleBookerDataChange = (field: string, value: string) => {
     dispatch({ type: 'UPDATE_BOOKER_DATA', payload: { [field]: value } });
@@ -55,6 +58,41 @@ function TiketQApp() {
       dispatch({ type: 'UPDATE_TRAVELER_DATA', payload: { [field]: value } });
       // Mark field as touched
       setTouchedFields(prev => new Set(prev).add(field));
+    }
+  };
+
+  // Function to copy booker data to traveler data
+  const copyBookerToTraveler = () => {
+    dispatch({
+      type: 'UPDATE_TRAVELER_DATA',
+      payload: {
+        firstName: bookerData.firstName,
+        lastName: bookerData.lastName,
+        email: bookerData.email
+      }
+    });
+  };
+
+  // Handle checkbox change
+  const handleSameAsBookerChange = (checked: boolean) => {
+    setIsSameAsBooker(checked);
+    if (checked) {
+      copyBookerToTraveler();
+    } else {
+      // Clear traveler data when unchecked
+      dispatch({
+        type: 'UPDATE_TRAVELER_DATA',
+        payload: {
+          firstName: '',
+          lastName: '',
+          email: '',
+          dateOfBirth: {
+            day: '',
+            month: '',
+            year: ''
+          }
+        }
+      });
     }
   };
 
@@ -236,6 +274,23 @@ function TiketQApp() {
                 title="Data Traveler (Person 1)" 
                 subtitle=""
               >
+              {/* Same as Booker Checkbox */}
+              <div className="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                <label className="flex items-center space-x-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isSameAsBooker}
+                    onChange={(e) => handleSameAsBookerChange(e.target.checked)}
+                    className="w-5 h-5 text-primary-blue bg-white border-2 border-gray-300 rounded focus:ring-primary-blue focus:ring-2"
+                  />
+                  <span className="text-sm md:text-xl lg:text-2xl font-semibold text-black">
+                    Data Traveler sama dengan Data Pemesan
+                  </span>
+                </label>
+                <p className="text-xs md:text-sm text-gray-600 mt-2 ml-8">
+                  Centang untuk mengisi otomatis data traveler dengan data pemesan
+                </p>
+              </div>
               <div className="grid grid-cols-1 gap-4 md:gap-6">
                 <FormInput
                   label="Nama Depan & Tengah (Jika Ada)"
@@ -245,6 +300,7 @@ function TiketQApp() {
                   required
                   error={getFieldError('firstName', travelerData.firstName)}
                   tooltip="Masukkan nama depan dan tengah traveler (contoh: John Michael)"
+                  disabled={isSameAsBooker}
                   prefixSelect={{
                     value: travelerData.title,
                     onChange: (value) => handleTravelerDataChange('title', value),
@@ -253,7 +309,8 @@ function TiketQApp() {
                       { value: 'Mrs', label: 'Mrs' },
                       { value: 'Ms', label: 'Ms' },
                       { value: 'Dr', label: 'Dr' }
-                    ]
+                    ],
+                    disabled: isSameAsBooker
                   }}
                 />
                 <FormInput
@@ -264,6 +321,7 @@ function TiketQApp() {
                   required
                   error={getFieldError('lastName', travelerData.lastName)}
                   tooltip="Masukkan nama belakang traveler (contoh: Smith)"
+                  disabled={isSameAsBooker}
                 />
                 <div className="mb-4 md:mb-6">
                   {/* Mobile: Stack vertically, Desktop: Side by side */}
@@ -347,6 +405,7 @@ function TiketQApp() {
                   required
                   error={getFieldError('email', travelerData.email)}
                   tooltip="Masukkan alamat email traveler (contoh: john@email.com)"
+                  disabled={isSameAsBooker}
                 />
               </div>
               <div className="flex justify-end mt-4 md:mt-6">
