@@ -2,18 +2,22 @@
 
 export default function Footer() {
   return (
-    <footer className="bg-gray-50 border-t border-gray-200 mt-12">
-      <div className="max-w-6xl mx-auto px-6 py-12">
-        {/* Main Footer Content */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
+    <>
+      {/* Line before footer */}
+      <div className="border-t border-gray-400"></div>
+      
+        <footer className="bg-gray-300">
+          <div className="max-w-6xl mx-auto px-6 py-8">
+            {/* Main Footer Content */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
           {/* Contact Us */}
-          <div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Contact Us</h3>
+          <div className="text-center">
+            <h3 className="text-lg font-semibold text-gray-700 mb-4">Contact Us</h3>
             <ul className="space-y-3">
               <li>
                 <a 
                   href="#" 
-                  className="text-gray-600 hover:text-gray-900 transition-colors duration-200"
+                  className="text-gray-600 hover:text-gray-800 transition-colors duration-200"
                 >
                   Customer Service
                 </a>
@@ -21,7 +25,7 @@ export default function Footer() {
               <li>
                 <a 
                   href="#" 
-                  className="text-gray-600 hover:text-gray-900 transition-colors duration-200"
+                  className="text-gray-600 hover:text-gray-800 transition-colors duration-200"
                 >
                   Service Protection
                 </a>
@@ -29,7 +33,7 @@ export default function Footer() {
               <li>
                 <a 
                   href="#" 
-                  className="text-gray-600 hover:text-gray-900 transition-colors duration-200"
+                  className="text-gray-600 hover:text-gray-800 transition-colors duration-200"
                 >
                   Feedback Situs Web
                 </a>
@@ -38,13 +42,13 @@ export default function Footer() {
           </div>
 
           {/* About Us */}
-          <div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">About Us</h3>
+          <div className="text-center">
+            <h3 className="text-lg font-semibold text-gray-700 mb-4">About Us</h3>
             <ul className="space-y-3">
               <li>
                 <a 
                   href="#" 
-                  className="text-gray-600 hover:text-gray-900 transition-colors duration-200"
+                  className="text-gray-600 hover:text-gray-800 transition-colors duration-200"
                 >
                   About TiketQ
                 </a>
@@ -52,7 +56,7 @@ export default function Footer() {
               <li>
                 <a 
                   href="#" 
-                  className="text-gray-600 hover:text-gray-900 transition-colors duration-200"
+                  className="text-gray-600 hover:text-gray-800 transition-colors duration-200"
                 >
                   News
                 </a>
@@ -60,7 +64,7 @@ export default function Footer() {
               <li>
                 <a 
                   href="#" 
-                  className="text-gray-600 hover:text-gray-900 transition-colors duration-200"
+                  className="text-gray-600 hover:text-gray-800 transition-colors duration-200"
                 >
                   Resources and Policies
                 </a>
@@ -69,13 +73,13 @@ export default function Footer() {
           </div>
 
           {/* Get The App */}
-          <div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Get The App</h3>
+          <div className="text-center">
+            <h3 className="text-lg font-semibold text-gray-700 mb-4">Get The App</h3>
             <ul className="space-y-3">
               <li>
                 <a 
                   href="#" 
-                  className="text-gray-600 hover:text-gray-900 transition-colors duration-200"
+                  className="text-gray-600 hover:text-gray-800 transition-colors duration-200"
                 >
                   Android App
                 </a>
@@ -83,9 +87,9 @@ export default function Footer() {
               <li>
                 <a 
                   href="#" 
-                  className="text-gray-600 hover:text-gray-900 transition-colors duration-200"
+                  className="text-gray-600 hover:text-gray-800 transition-colors duration-200"
                 >
-                  iPhone App
+                  Iphone App
                 </a>
               </li>
             </ul>
@@ -97,7 +101,7 @@ export default function Footer() {
           {/* Facebook */}
           <a 
             href="#" 
-            className="text-gray-600 hover:text-gray-900 transition-colors duration-200"
+            className="text-gray-600 hover:text-gray-800 transition-colors duration-200"
             aria-label="Facebook"
           >
             <svg className="w-10 h-10" fill="currentColor" viewBox="0 0 24 24">
@@ -108,7 +112,7 @@ export default function Footer() {
           {/* Twitter */}
           <a 
             href="#" 
-            className="text-gray-600 hover:text-gray-900 transition-colors duration-200"
+            className="text-gray-600 hover:text-gray-800 transition-colors duration-200"
             aria-label="Twitter"
           >
             <svg className="w-10 h-10" fill="currentColor" viewBox="0 0 24 24">
@@ -119,7 +123,7 @@ export default function Footer() {
           {/* Instagram */}
           <a 
             href="#" 
-            className="text-gray-600 hover:text-gray-900 transition-colors duration-200"
+            className="text-gray-600 hover:text-gray-800 transition-colors duration-200"
             aria-label="Instagram"
           >
             <svg className="w-10 h-10" fill="currentColor" viewBox="0 0 24 24">
@@ -127,6 +131,9 @@ export default function Footer() {
             </svg>
           </a>
         </div>
+
+        {/* Middle Separator Line */}
+        <div className="border-t border-gray-300 mb-6"></div>
 
         {/* Copyright */}
         <div className="text-center space-y-2">
@@ -136,8 +143,12 @@ export default function Footer() {
           <p className="text-gray-600 text-sm">
             PT. INITIKETQUE | Batam, Indonesia
           </p>
-        </div>
-      </div>
-    </footer>
+            </div>
+          </div>
+        </footer>
+      
+      {/* Line after footer */}
+      <div className="border-t border-gray-400"></div>
+    </>
   );
 }
