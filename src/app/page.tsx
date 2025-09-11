@@ -169,46 +169,54 @@ function TiketQApp() {
         return (
           <div className="space-y-8">
             {/* Booker Data Section */}
-            <FormCard 
-              title="Data Pemesan" 
-              subtitle="(untuk E-Tiket/Voucher)"
-            >
+            <div>
+              <h2 className="text-2xl md:text-4xl lg:text-5xl font-bold text-black leading-tight mb-4">
+                Data Pemesan
+              </h2>
+              <FormCard 
+                title="Data Pemesan (untuk e-ticket & voucher)" 
+                subtitle=""
+              >
               <div className="grid grid-cols-1 gap-6">
                 <FormInput
                   label="Nama Depan & Tengah (Jika Ada)"
                   value={bookerData.firstName}
                   onChange={(value) => handleBookerDataChange('firstName', value)}
-                  placeholder="Masukkan nama depan dan tengah"
+                  placeholder=""
                   required
                   error={getFieldError('firstName', bookerData.firstName)}
+                  tooltip="Masukkan nama depan dan tengah Anda (contoh: John Michael)"
                 />
                 <FormInput
                   label="Nama Belakang"
                   value={bookerData.lastName}
                   onChange={(value) => handleBookerDataChange('lastName', value)}
-                  placeholder="Masukkan nama belakang"
+                  placeholder=""
                   required
                   error={getFieldError('lastName', bookerData.lastName)}
+                  tooltip="Masukkan nama belakang Anda (contoh: Smith)"
                 />
                 <FormInput
                   label="No. Handphone"
                   value={bookerData.phone}
                   onChange={(value) => handleBookerDataChange('phone', value)}
                   type="tel"
-                  placeholder="Contoh: 08123456789"
+                  placeholder=""
                   maxLength={15}
                   required
                   error={getFieldError('phone', bookerData.phone, validatePhone)}
+                  tooltip="Masukkan nomor handphone Anda (contoh: 08123456789)"
                 />
                 <FormInput
                   label="E-mail"
                   value={bookerData.email}
                   onChange={(value) => handleBookerDataChange('email', value)}
                   type="email"
-                  placeholder="contoh@email.com"
+                  placeholder=""
                   pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$"
                   required
                   error={getFieldError('email', bookerData.email, validateEmail)}
+                  tooltip="Masukkan alamat email Anda (contoh: john@email.com)"
                 />
               </div>
               <div className="flex justify-end mt-6">
@@ -216,37 +224,46 @@ function TiketQApp() {
                   Simpan
                 </FormButton>
               </div>
-            </FormCard>
+              </FormCard>
+            </div>
 
             {/* Traveler Data Section */}
-            <FormCard title="Data Traveler">
+            <div>
+              <h2 className="text-2xl md:text-4xl lg:text-5xl font-bold text-black leading-tight mb-4">
+                Data Traveler
+              </h2>
+              <FormCard 
+                title="Data Traveler (Person 1)" 
+                subtitle=""
+              >
               <div className="grid grid-cols-1 gap-4 md:gap-6">
-                <FormSelect
-                  label="Title"
-                  value={travelerData.title}
-                  onChange={(value) => handleTravelerDataChange('title', value)}
-                  options={[
-                    { value: 'Mr', label: 'Mr' },
-                    { value: 'Mrs', label: 'Mrs' },
-                    { value: 'Ms', label: 'Ms' },
-                    { value: 'Dr', label: 'Dr' }
-                  ]}
-                />
                 <FormInput
                   label="Nama Depan & Tengah (Jika Ada)"
                   value={travelerData.firstName}
                   onChange={(value) => handleTravelerDataChange('firstName', value)}
-                  placeholder="Masukkan nama depan dan tengah"
+                  placeholder=""
                   required
                   error={getFieldError('firstName', travelerData.firstName)}
+                  tooltip="Masukkan nama depan dan tengah traveler (contoh: John Michael)"
+                  prefixSelect={{
+                    value: travelerData.title,
+                    onChange: (value) => handleTravelerDataChange('title', value),
+                    options: [
+                      { value: 'Mr', label: 'Mr' },
+                      { value: 'Mrs', label: 'Mrs' },
+                      { value: 'Ms', label: 'Ms' },
+                      { value: 'Dr', label: 'Dr' }
+                    ]
+                  }}
                 />
                 <FormInput
                   label="Nama Belakang"
                   value={travelerData.lastName}
                   onChange={(value) => handleTravelerDataChange('lastName', value)}
-                  placeholder="Masukkan nama belakang"
+                  placeholder=""
                   required
                   error={getFieldError('lastName', travelerData.lastName)}
+                  tooltip="Masukkan nama belakang traveler (contoh: Smith)"
                 />
                 <div className="mb-4 md:mb-6">
                   {/* Mobile: Stack vertically, Desktop: Side by side */}
@@ -256,7 +273,7 @@ function TiketQApp() {
                       <span className="text-red-500 ml-1">*</span>
                     </label>
                     {/* Mobile: Stack inputs vertically, Desktop: Horizontal */}
-                    <div className="w-full md:w-[400px] flex flex-col md:flex-row gap-2 md:gap-4">
+                    <div className="w-full md:w-[500px] flex flex-col md:flex-row gap-2 md:gap-4">
                       <div className="w-full md:w-[120px]">
                         <input
                           type="text"
@@ -268,7 +285,7 @@ function TiketQApp() {
                           className={`
                             w-full h-12 md:h-[60px] px-3 md:px-4 py-2 
                             bg-white border-2 rounded-lg md:rounded-[10px]
-                            text-base md:text-xl lg:text-2xl font-semibold
+                            text-base md:text-xl lg:text-2xl font-semibold text-center
                             focus:outline-none transition-all duration-200
                             ${getFieldError('day', travelerData.dateOfBirth.day)
                               ? 'border-red-500 text-red-600 bg-red-50' 
@@ -288,7 +305,7 @@ function TiketQApp() {
                           className={`
                             w-full h-12 md:h-[60px] px-3 md:px-4 py-2 
                             bg-white border-2 rounded-lg md:rounded-[10px]
-                            text-base md:text-xl lg:text-2xl font-semibold
+                            text-base md:text-xl lg:text-2xl font-semibold text-center
                             focus:outline-none transition-all duration-200
                             ${getFieldError('month', travelerData.dateOfBirth.month)
                               ? 'border-red-500 text-red-600 bg-red-50' 
@@ -308,7 +325,7 @@ function TiketQApp() {
                           className={`
                             w-full h-12 md:h-[60px] px-3 md:px-4 py-2 
                             bg-white border-2 rounded-lg md:rounded-[10px]
-                            text-base md:text-xl lg:text-2xl font-semibold
+                            text-base md:text-xl lg:text-2xl font-semibold text-center
                             focus:outline-none transition-all duration-200
                             ${getFieldError('year', travelerData.dateOfBirth.year)
                               ? 'border-red-500 text-red-600 bg-red-50' 
@@ -325,10 +342,11 @@ function TiketQApp() {
                   value={travelerData.email}
                   onChange={(value) => handleTravelerDataChange('email', value)}
                   type="email"
-                  placeholder="contoh@email.com"
+                  placeholder=""
                   pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$"
                   required
                   error={getFieldError('email', travelerData.email)}
+                  tooltip="Masukkan alamat email traveler (contoh: john@email.com)"
                 />
               </div>
               <div className="flex justify-end mt-4 md:mt-6">
@@ -336,7 +354,8 @@ function TiketQApp() {
                   Simpan
                 </FormButton>
               </div>
-            </FormCard>
+              </FormCard>
+            </div>
           </div>
         );
 
@@ -384,7 +403,7 @@ function TiketQApp() {
         )}
         
         {/* Main Content Area */}
-        <div className="flex-1 p-4 md:p-8">
+        <div className="flex-1 p-4 md:p-8 bg-gray-300">
           <div className="max-w-6xl mx-auto">
             {renderCurrentStep()}
             
@@ -448,13 +467,8 @@ function TiketQApp() {
 // Root component with AppProvider
 export default function Home() {
   return (
-    <>
-      <AppProvider>
-        <TiketQApp />
-      </AppProvider>
-      <div>
-        <FerryTicketDashboard />
-      </div>
-    </>
+    <AppProvider>
+      <TiketQApp />
+    </AppProvider>
   );
 }

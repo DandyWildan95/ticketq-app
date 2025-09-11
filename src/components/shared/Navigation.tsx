@@ -26,46 +26,28 @@ export default function Navigation({ currentStep }: NavigationProps) {
   return (
     <div className="w-full max-w-4xl mx-auto px-2 md:px-4">
       {/* Step Labels */}
-      <div className="flex justify-center items-center space-x-2 md:space-x-8 text-white">
+      <div className="flex justify-center items-baseline space-x-2 md:space-x-8 text-black relative">
         {navigationSteps.map((step, index) => {
           const status = getStepStatus(step.id);
           const isActive = status === 'active';
           const isCompleted = status === 'completed';
           
           return (
-            <div key={step.id} className="flex flex-col items-center">
+            <div key={step.id} className="flex items-center relative">
               <span 
-                className={`text-sm md:text-xl lg:text-2xl font-normal leading-tight md:leading-[40px] text-center ${
-                  isActive ? 'text-orange-accent' : 'text-white'
-                }`}
+                className="text-sm md:text-xl lg:text-2xl font-normal leading-tight md:leading-[40px] text-center relative text-black whitespace-nowrap"
               >
                 {step.label}
+                {/* Orange underline for active step */}
+                {isActive && (
+                  <div className="absolute -bottom-1 left-0 right-0 h-1 bg-orange-accent rounded-full"></div>
+                )}
               </span>
-              {index < navigationSteps.length - 1 && (
-                <span className="text-white mx-1 md:mx-2 text-xs md:text-base">-</span>
-              )}
             </div>
           );
         })}
-      </div>
-      
-      {/* Active Step Indicator */}
-      <div className="flex justify-center mt-2 md:mt-4">
-        <div 
-          className="h-1 bg-orange-accent transition-all duration-300"
-          style={{
-            width: '150px',
-            transform: `translateX(${getActiveStepOffset(currentStep)}px)`
-          }}
-        />
       </div>
     </div>
   );
 }
 
-function getActiveStepOffset(currentStep: string): number {
-  const stepIndex = navigationSteps.findIndex(step => step.id === currentStep);
-  // Calculate offset based on step position
-  // This is a simplified calculation - you may need to adjust based on actual layout
-  return stepIndex * 50; // Reduced offset for mobile
-}
