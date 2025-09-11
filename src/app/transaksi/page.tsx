@@ -49,6 +49,13 @@ export default function TransaksiPage() {
       const newTransaction = await createTransaction(transactionData);
       setShowCreateModal(false);
       setShowSuccessNotification(true);
+      
+      // Immediately refresh the transactions list to ensure data consistency
+      // This fetches the latest state from the backend in case there were any server-side updates
+      setTimeout(() => {
+        refreshTransactions();
+      }, 100); // Small delay to ensure backend processing is complete
+      
       console.log('Transaction created successfully:', newTransaction.order_number);
     } catch (err) {
       console.error('Transaction creation failed:', err);
@@ -321,6 +328,7 @@ export default function TransaksiPage() {
           <CreateTransactionForm
             onSubmit={handleCreateTransaction}
             loading={creating}
+            userEmail={user?.email} // Pass the current user's email
             onCancel={() => {
               setShowCreateModal(false);
               setCreateError(null);

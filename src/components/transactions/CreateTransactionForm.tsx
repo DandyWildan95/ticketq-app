@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { CreateTransactionRequest, TransactionItem } from '@/lib/api';
 
 interface CreateTransactionFormProps {
   onSubmit: (data: CreateTransactionRequest) => Promise<void>;
   loading?: boolean;
   onCancel: () => void;
+  userEmail?: string; // Add user email prop
 }
 
 /**
@@ -14,11 +15,12 @@ interface CreateTransactionFormProps {
 export default function CreateTransactionForm({ 
   onSubmit, 
   loading = false, 
-  onCancel 
+  onCancel,
+  userEmail = 'johndoe@example.com' // Default fallback if user email not provided
 }: CreateTransactionFormProps) {
   // Initialize with example data from the curl command
   const [formData, setFormData] = useState<CreateTransactionRequest>({
-    email: 'johndoe@example.com',
+    email: userEmail, // Use the logged-in user's email
     transaction_type: 'BOOKING',
     currency: 'IDR',
     service_type: 'FLIGHTS',
@@ -36,10 +38,10 @@ export default function CreateTransactionForm({
         }
       }
     ],
-    subtotal: 850000,
-    tax: 85000,
-    discount: 50000,
-    total: 885000,
+    subtotal: 850000, // Will be recalculated by useEffect
+    tax: 93500, // Will be recalculated by useEffect (11% of 850000)
+    discount: 0, // Fixed at 0
+    total: 943500, // Will be recalculated by useEffect
     payment_method: 'credit_card',
     payment_gateway: 'MIDTRANS',
     transaction_metadata: {
@@ -55,6 +57,32 @@ export default function CreateTransactionForm({
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Update email when userEmail prop changes (handles async user loading)
+  useEffect(() => {
+    if (userEmail) {
+      setFormData(prev => ({
+        ...prev,
+        email: userEmail
+      }));
+    }
+  }, [userEmail]);
+
+  // Auto-calculate financial fields based on items
+  useEffect(() => {
+    const subtotal = formData.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+    const tax = Math.round(subtotal * 0.11); // 11% tax rate
+    const discount = 0; // Fixed at 0
+    const total = subtotal + tax - discount;
+
+    setFormData(prev => ({
+      ...prev,
+      subtotal,
+      tax,
+      discount,
+      total
+    }));
+  }, [formData.items]); // Recalculate when items change
 
   // Handle basic field changes
   const handleFieldChange = (field: keyof CreateTransactionRequest, value: any) => {
@@ -76,6 +104,32 @@ export default function CreateTransactionForm({
         i === index ? { ...item, [field]: value } : item
       )
     }));
+  };
+
+  // Add new item
+  const addItem = () => {
+    const newItem: TransactionItem = {
+      name: '',
+      price: 0,
+      quantity: 1,
+      description: '',
+      metadata: {}
+    };
+    
+    setFormData(prev => ({
+      ...prev,
+      items: [...prev.items, newItem]
+    }));
+  };
+
+  // Remove item
+  const removeItem = (index: number) => {
+    if (formData.items.length > 1) { // Keep at least one item
+      setFormData(prev => ({
+        ...prev,
+        items: prev.items.filter((_, i) => i !== index)
+      }));
+    }
   };
 
   // Handle transaction metadata changes
@@ -122,9 +176,9 @@ export default function CreateTransactionForm({
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
 
-    if (!formData.email) newErrors.email = 'Email is required';
+    // Email validation removed since it's tied to logged-in user
     if (!formData.transaction_type) newErrors.transaction_type = 'Transaction type is required';
-    if (formData.total <= 0) newErrors.total = 'Total amount must be greater than 0';
+    // Financial fields validation removed since they're auto-calculated
     if (!formData.currency) newErrors.currency = 'Currency is required';
     if (!formData.service_type) newErrors.service_type = 'Service type is required';
     if (formData.items.length === 0) newErrors.items = 'At least one item is required';
@@ -164,11 +218,11 @@ export default function CreateTransactionForm({
             <input
               type="email"
               value={formData.email}
-              onChange={(e) => handleFieldChange('email', e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-blue focus:border-transparent"
-              required
+              readOnly
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-gray-50 text-gray-600 cursor-not-allowed"
+              title="Email is tied to your logged-in account"
             />
-            {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
+            <p className="text-xs text-gray-500 mt-1">Using your account email</p>
           </div>
 
           <div>
@@ -228,23 +282,25 @@ export default function CreateTransactionForm({
             <input
               type="number"
               value={formData.subtotal}
-              onChange={(e) => handleFieldChange('subtotal', parseInt(e.target.value) || 0)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-blue focus:border-transparent"
-              required
+              readOnly
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-gray-50 text-gray-600 cursor-not-allowed"
+              title="Calculated from items: price × quantity"
             />
+            <p className="text-xs text-gray-500 mt-1">Auto-calculated from items</p>
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Tax
+              Tax (11%)
             </label>
             <input
               type="number"
               value={formData.tax}
-              onChange={(e) => handleFieldChange('tax', parseInt(e.target.value) || 0)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-blue focus:border-transparent"
-              required
+              readOnly
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-gray-50 text-gray-600 cursor-not-allowed"
+              title="Automatically calculated at 11% of subtotal"
             />
+            <p className="text-xs text-gray-500 mt-1">11% of subtotal</p>
           </div>
 
           <div>
@@ -254,10 +310,11 @@ export default function CreateTransactionForm({
             <input
               type="number"
               value={formData.discount}
-              onChange={(e) => handleFieldChange('discount', parseInt(e.target.value) || 0)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-blue focus:border-transparent"
-              required
+              readOnly
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-gray-50 text-gray-600 cursor-not-allowed"
+              title="Discount is fixed at 0"
             />
+            <p className="text-xs text-gray-500 mt-1">Fixed at 0</p>
           </div>
 
           <div>
@@ -267,10 +324,11 @@ export default function CreateTransactionForm({
             <input
               type="number"
               value={formData.total}
-              onChange={(e) => handleFieldChange('total', parseInt(e.target.value) || 0)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-blue focus:border-transparent"
-              required
+              readOnly
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-primary-blue/10 text-primary-blue font-semibold cursor-not-allowed"
+              title="Subtotal + Tax - Discount"
             />
+            <p className="text-xs text-gray-500 mt-1">Subtotal + Tax - Discount</p>
           </div>
         </div>
 
@@ -316,45 +374,81 @@ export default function CreateTransactionForm({
 
         {/* Items Section */}
         <div className="border border-gray-200 rounded-lg p-4">
-          <h3 className="text-lg font-medium text-gray-900 mb-4">Items</h3>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-medium text-gray-900">Items</h3>
+            <button
+              type="button"
+              onClick={addItem}
+              className="px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center space-x-2"
+            >
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+              </svg>
+              <span>Add Item</span>
+            </button>
+          </div>
+          
           {formData.items.map((item, index) => (
-            <div key={index} className="border border-gray-100 rounded-lg p-4 mb-4">
+            <div key={index} className="border border-gray-100 rounded-lg p-4 mb-4 relative">
+              {/* Remove button (only show if more than 1 item) */}
+              {formData.items.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => removeItem(index)}
+                  className="absolute top-2 right-2 text-red-500 hover:text-red-700 transition-colors"
+                  title="Remove this item"
+                >
+                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              )}
+              
+              <div className="mb-2">
+                <span className="text-sm font-medium text-gray-700">Item #{index + 1}</span>
+              </div>
+              
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Item Name
+                    Item Name *
                   </label>
                   <input
                     type="text"
                     value={item.name}
                     onChange={(e) => handleItemChange(index, 'name', e.target.value)}
                     className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-blue focus:border-transparent"
+                    placeholder="Enter item name"
                     required
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Price
+                    Price (IDR) *
                   </label>
                   <input
                     type="number"
                     value={item.price}
                     onChange={(e) => handleItemChange(index, 'price', parseInt(e.target.value) || 0)}
                     className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-blue focus:border-transparent"
+                    placeholder="0"
+                    min="0"
                     required
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Quantity
+                    Quantity *
                   </label>
                   <input
                     type="number"
                     value={item.quantity}
-                    onChange={(e) => handleItemChange(index, 'quantity', parseInt(e.target.value) || 0)}
+                    onChange={(e) => handleItemChange(index, 'quantity', parseInt(e.target.value) || 1)}
                     className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-blue focus:border-transparent"
+                    placeholder="1"
+                    min="1"
                     required
                   />
                 </div>
@@ -369,10 +463,31 @@ export default function CreateTransactionForm({
                   onChange={(e) => handleItemChange(index, 'description', e.target.value)}
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-blue focus:border-transparent"
                   rows={2}
+                  placeholder="Enter item description (optional)"
                 />
+              </div>
+              
+              {/* Item subtotal display */}
+              <div className="bg-blue-50 rounded-lg p-3">
+                <div className="flex justify-between items-center">
+                  <span className="text-sm font-medium text-gray-700">Item Subtotal:</span>
+                  <span className="text-lg font-semibold text-primary-blue">
+                    IDR {(item.price * item.quantity).toLocaleString()}
+                  </span>
+                </div>
               </div>
             </div>
           ))}
+          
+          {/* Total items summary */}
+          <div className="border-t border-gray-200 pt-4">
+            <div className="flex justify-between items-center text-sm">
+              <span className="text-gray-600">Total Items: {formData.items.length}</span>
+              <span className="text-gray-600">
+                Total Quantity: {formData.items.reduce((sum, item) => sum + item.quantity, 0)}
+              </span>
+            </div>
+          </div>
         </div>
 
         {/* Form Actions */}
@@ -385,6 +500,71 @@ export default function CreateTransactionForm({
           >
             Batal
           </button>
+          
+          {/* API Test Button */}
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                const testItems = [
+                  {
+                    name: "Jakarta to Bali Flight",
+                    price: 850000,
+                    quantity: 1,
+                    description: "Economy class flight from Jakarta (CGK) to Bali (DPS)",
+                    metadata: {
+                      departure_date: "2025-09-15",
+                      flight_number: "GA-123",
+                      airline: "Garuda Indonesia",
+                      class: "Economy"
+                    }
+                  }
+                ];
+                
+                // Calculate financial values
+                const subtotal = testItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+                const tax = Math.round(subtotal * 0.11); // 11% tax
+                const discount = 0;
+                const total = subtotal + tax - discount;
+                
+                const testPayload: CreateTransactionRequest = {
+                  email: userEmail, // Use the current user's email
+                  transaction_type: "BOOKING",
+                  currency: "IDR",
+                  service_type: "FLIGHTS",
+                  items: testItems,
+                  subtotal,
+                  tax,
+                  discount,
+                  total,
+                  payment_method: "credit_card",
+                  payment_gateway: "MIDTRANS",
+                  transaction_metadata: {
+                    passenger_name: "John Doe",
+                    booking_reference: "TQ-FL-001",
+                    ip_address: "192.168.1.100"
+                  },
+                  payment_metadata: {
+                    bank_name: "BCA",
+                    card_last_digits: "1234",
+                    card_type: "visa"
+                  }
+                };
+                
+                await onSubmit(testPayload);
+              } catch (error) {
+                console.error('API test failed:', error);
+              }
+            }}
+            disabled={loading}
+            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
+          >
+            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+            </svg>
+            <span>API Test</span>
+          </button>
+          
           <button
             type="submit"
             disabled={loading}
