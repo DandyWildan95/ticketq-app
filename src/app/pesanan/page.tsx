@@ -11,6 +11,7 @@ import {
   RefreshButton,
   Modal,
   Pagination,
+  Notification,
 } from '@/components/shared';
 import { OrderTable, OrderDetail, OrderStatsSummary, OrderFilters, AdminUpdateOrderForm } from '@/components/orders';
 import AuthStatus from '@/components/auth/AuthStatus';
@@ -77,6 +78,7 @@ function AuthenticatedOrdersPage() {
     loading, 
     error, 
     fetchOrders,
+    refreshOrders,
     filterOptions,
     allOrdersCount,
     hasMoreData 
@@ -174,17 +176,15 @@ function AuthenticatedOrdersPage() {
       
       const updatedOrder = await orderApi.updateOrder(orderToUpdate.id, updateData);
       
-      // Update the selected order if it's the one being updated
-      if (selectedOrder && selectedOrder.id === orderToUpdate.id) {
-        await fetchOrder(orderToUpdate.id);
-      }
-      
       setShowUpdateModal(false);
       setOrderToUpdate(null);
       setShowUpdateSuccessNotification(true);
       
-      // Refresh the orders list to reflect changes
-      handleFetchOrders();
+      // Immediately refresh the orders list to ensure data consistency
+      // This fetches the latest state from the backend in case there were any server-side updates
+      setTimeout(() => {
+        refreshOrders();
+      }, 100); // Small delay to ensure backend processing is complete
       
       console.log('Order updated successfully:', updatedOrder.order_number);
     } catch (err) {
@@ -210,7 +210,7 @@ function AuthenticatedOrdersPage() {
 
   // Manual refresh
   const handleRefresh = () => {
-    handleFetchOrders();
+    refreshOrders();
   };
 
   // Loading state - show loading if either user or orders are loading
@@ -366,40 +366,13 @@ function AuthenticatedOrdersPage() {
       </Modal>
 
       {/* Update Success Notification */}
-      {showUpdateSuccessNotification && (
-        <div className="fixed inset-0 flex items-end justify-center px-4 py-6 pointer-events-none sm:p-6 sm:items-start sm:justify-end z-50">
-          <div className="max-w-sm w-full bg-white shadow-lg rounded-lg pointer-events-auto ring-1 ring-black ring-opacity-5 overflow-hidden">
-            <div className="p-4">
-              <div className="flex items-start">
-                <div className="flex-shrink-0">
-                  <svg className="h-6 w-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                </div>
-                <div className="ml-3 w-0 flex-1 pt-0.5">
-                  <p className="text-sm font-medium text-gray-900">
-                    Pesanan Berhasil Diupdate
-                  </p>
-                  <p className="mt-1 text-sm text-gray-500">
-                    Status pesanan telah berhasil diperbarui.
-                  </p>
-                </div>
-                <div className="ml-4 flex-shrink-0 flex">
-                  <button
-                    className="bg-white rounded-md inline-flex text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-                    onClick={() => setShowUpdateSuccessNotification(false)}
-                  >
-                    <span className="sr-only">Close</span>
-                    <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <Notification
+        type="success"
+        title="Pesanan Berhasil Diupdate"
+        message="Status pesanan telah berhasil diperbarui."
+        isVisible={showUpdateSuccessNotification}
+        onClose={() => setShowUpdateSuccessNotification(false)}
+      />
     </DashboardLayout>
   );
 }

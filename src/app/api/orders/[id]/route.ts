@@ -7,27 +7,28 @@ import { cookies } from 'next/headers';
  */
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    // Get authentication token from cookies
     const cookieStore = await cookies();
-    const authCookie = cookieStore.get('auth-token');
+    const authToken = cookieStore.get('auth-token')?.value;
 
-    if (!authCookie) {
+    if (!authToken) {
       return NextResponse.json(
         { error: 'Authentication required' },
         { status: 401 }
       );
     }
 
-    const orderId = params.id;
+    const { id: orderId } = await params;
 
     // Forward the request to the order service directly until API gateway is configured
     const response = await fetch(`http://localhost:8004/orders/${orderId}`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${authCookie.value}`,
+        'Authorization': `Bearer ${authToken}`,
       },
     });
 

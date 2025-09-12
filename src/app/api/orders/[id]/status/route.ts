@@ -7,10 +7,10 @@ import { cookies } from 'next/headers';
  */
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    // Get the auth token from httpOnly cookie
+    // Get authentication token from cookies
     const cookieStore = await cookies();
     const authToken = cookieStore.get('auth-token')?.value;
 
@@ -22,7 +22,7 @@ export async function PUT(
       );
     }
 
-    const { id } = params;
+    const { id } = await params;
 
     // Validate ID parameter
     if (!id || isNaN(Number(id))) {
