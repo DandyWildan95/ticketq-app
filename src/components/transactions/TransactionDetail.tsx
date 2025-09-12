@@ -6,15 +6,26 @@ interface TransactionDetailProps {
   transaction: Transaction;
   onClose: () => void;
   onCancel?: (transaction: Transaction) => void;
+  onUpdate?: (transaction: Transaction) => void;
+  currentUserRole?: string;
 }
 
 /**
  * Transaction detail view component
  * Displays comprehensive information about a single transaction
  */
-export default function TransactionDetail({ transaction, onClose, onCancel }: TransactionDetailProps) {
+export default function TransactionDetail({ 
+  transaction, 
+  onClose, 
+  onCancel, 
+  onUpdate,
+  currentUserRole 
+}: TransactionDetailProps) {
   // Check if transaction can be cancelled
   const canCancel = transaction.status === 'PENDING' || transaction.status === 'PROCESSING';
+  
+  // Check if user is admin
+  const isAdmin = currentUserRole === 'admin';
   
   // Show specific message for cancelled transactions
   const isCancelled = transaction.status === 'CANCELLED';
@@ -191,6 +202,19 @@ export default function TransactionDetail({ transaction, onClose, onCancel }: Tr
                 </svg>
                 <span>Copy JSON Data</span>
               </button>
+
+              {/* Admin Update Button */}
+              {isAdmin && onUpdate && (
+                <button
+                  onClick={() => onUpdate(transaction)}
+                  className="w-full bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors flex items-center justify-center space-x-2"
+                >
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                  <span>Update Transaction (Admin)</span>
+                </button>
+              )}
 
               {/* Cancel Transaction Button or Status Message */}
               {canCancel && onCancel ? (

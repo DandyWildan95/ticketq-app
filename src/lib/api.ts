@@ -111,6 +111,15 @@ export interface CreateTransactionRequest {
   payment_metadata?: Record<string, any>;
 }
 
+// Admin-only transaction update interface
+export interface UpdateTransactionRequest {
+  status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'CANCELLED' | 'REFUNDED';
+  payment_method?: string;
+  payment_gateway?: string;
+  gateway_transaction_id?: string;
+  metadata?: Record<string, any>;
+}
+
 export interface ApiError {
   message: string;
   status: number;
@@ -327,6 +336,25 @@ export const transactionApi = {
     if (!response.ok) {
       const errorData = await response.json();
       throw new ApiError(errorData.error || 'Failed to cancel transaction', response.status);
+    }
+
+    const data: Transaction = await response.json();
+    return data;
+  },
+
+  // Update transaction by ID (Admin only)
+  async updateTransaction(id: number, updateData: UpdateTransactionRequest): Promise<Transaction> {
+    const response = await fetch(`/api/transactions/${id}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(updateData),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new ApiError(errorData.error || 'Failed to update transaction', response.status);
     }
 
     const data: Transaction = await response.json();
