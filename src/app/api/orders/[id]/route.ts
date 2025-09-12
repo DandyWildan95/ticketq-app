@@ -22,7 +22,7 @@ export async function GET(
 
     const orderId = params.id;
 
-    // Forward the request to the transaction service
+    // Forward the request to the order service directly until API gateway is configured
     const response = await fetch(`http://localhost:8004/orders/${orderId}`, {
       method: 'GET',
       headers: {

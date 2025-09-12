@@ -5,13 +5,22 @@ import { getStatusColor } from '@/utils/styleHelpers';
 interface OrderDetailProps {
   order: Order;
   onClose: () => void;
+  onUpdate?: (order: Order) => void;
+  currentUserRole?: string;
 }
 
 /**
  * Order detail view component
  * Displays comprehensive information about a single order
  */
-export default function OrderDetail({ order, onClose }: OrderDetailProps) {
+export default function OrderDetail({ 
+  order, 
+  onClose, 
+  onUpdate,
+  currentUserRole 
+}: OrderDetailProps) {
+  // Check if user is admin
+  const isAdmin = currentUserRole === 'admin';
   return (
     <div className="bg-white p-6 rounded-lg">
       <div className="flex items-center justify-between mb-6">
@@ -195,6 +204,19 @@ export default function OrderDetail({ order, onClose }: OrderDetailProps) {
                 </svg>
                 <span>Copy JSON Data</span>
               </button>
+
+              {/* Admin Update Button */}
+              {isAdmin && onUpdate && (
+                <button
+                  onClick={() => onUpdate(order)}
+                  className="w-full bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors flex items-center justify-center space-x-2"
+                >
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                  <span>Update Order Status (Admin)</span>
+                </button>
+              )}
             </div>
           </div>
         </div>

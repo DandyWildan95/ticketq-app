@@ -120,6 +120,12 @@ export interface UpdateTransactionRequest {
   metadata?: Record<string, any>;
 }
 
+// Admin-only order update interface
+export interface UpdateOrderRequest {
+  status: 'DRAFT' | 'CONFIRMED' | 'PAID' | 'CANCELLED' | 'COMPLETED';
+  metadata?: Record<string, any>;
+}
+
 export interface ApiError {
   message: string;
   status: number;
@@ -418,6 +424,25 @@ export const orderApi = {
     if (!response.ok) {
       const errorData = await response.json();
       throw new ApiError(errorData.error || 'Failed to fetch order', response.status);
+    }
+
+    const data: Order = await response.json();
+    return data;
+  },
+
+  // Update order status by ID (Admin only)
+  async updateOrder(id: number, updateData: UpdateOrderRequest): Promise<Order> {
+    const response = await fetch(`/api/orders/${id}/status`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(updateData),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new ApiError(errorData.error || 'Failed to update order', response.status);
     }
 
     const data: Order = await response.json();

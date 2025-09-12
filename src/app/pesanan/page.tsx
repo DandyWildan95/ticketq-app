@@ -12,12 +12,12 @@ import {
   Modal,
   Pagination,
 } from '@/components/shared';
-import { OrderTable, OrderDetail, OrderStatsSummary, OrderFilters } from '@/components/orders';
+import { OrderTable, OrderDetail, OrderStatsSummary, OrderFilters, AdminUpdateOrderForm } from '@/components/orders';
 import AuthStatus from '@/components/auth/AuthStatus';
 import { useOrders } from '@/hooks/useOrders';
 import { useOrder } from '@/hooks/useOrder';
 import { useUser } from '@/lib/useUser';
-import { authApi, Order, OrderFilters as OrderFiltersType } from '@/lib/api';
+import { authApi, Order, OrderFilters as OrderFiltersType, UpdateOrderRequest, orderApi, ApiError } from '@/lib/api';
 
 export default function OrdersPage() {
   const router = useRouter();
@@ -90,6 +90,11 @@ function AuthenticatedOrdersPage() {
   } = useOrder();
   
   const [showDetailModal, setShowDetailModal] = useState(false);
+  const [showUpdateModal, setShowUpdateModal] = useState(false);
+  const [orderToUpdate, setOrderToUpdate] = useState<Order | null>(null);
+  const [updateError, setUpdateError] = useState<string | null>(null);
+  const [updating, setUpdating] = useState(false);
+  const [showUpdateSuccessNotification, setShowUpdateSuccessNotification] = useState(false);
   const [filters, setFilters] = useState<OrderFiltersType>({});
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -145,6 +150,62 @@ function AuthenticatedOrdersPage() {
   const handleDetailModalClose = () => {
     setShowDetailModal(false);
     clearOrder();
+  };
+
+  // Handle order update request (Admin only)
+  const handleUpdateRequest = (order: Order) => {
+    // Close the detail modal first so the update modal can be seen
+    setShowDetailModal(false);
+    clearOrder();
+    
+    // Then show the update modal
+    setOrderToUpdate(order);
+    setShowUpdateModal(true);
+    setUpdateError(null);
+  };
+
+  // Handle order update confirmation
+  const handleUpdateConfirm = async (updateData: UpdateOrderRequest) => {
+    if (!orderToUpdate) return;
+
+    try {
+      setUpdating(true);
+      setUpdateError(null);
+      
+      const updatedOrder = await orderApi.updateOrder(orderToUpdate.id, updateData);
+      
+      // Update the selected order if it's the one being updated
+      if (selectedOrder && selectedOrder.id === orderToUpdate.id) {
+        await fetchOrder(orderToUpdate.id);
+      }
+      
+      setShowUpdateModal(false);
+      setOrderToUpdate(null);
+      setShowUpdateSuccessNotification(true);
+      
+      // Refresh the orders list to reflect changes
+      handleFetchOrders();
+      
+      console.log('Order updated successfully:', updatedOrder.order_number);
+    } catch (err) {
+      console.error('Order update failed:', err);
+      if (err instanceof ApiError) {
+        setUpdateError(err.message);
+      } else if (err instanceof Error) {
+        setUpdateError(err.message);
+      } else {
+        setUpdateError('Failed to update order');
+      }
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  // Handle update modal close
+  const handleUpdateModalClose = () => {
+    setShowUpdateModal(false);
+    setOrderToUpdate(null);
+    setUpdateError(null);
   };
 
   // Manual refresh
@@ -270,9 +331,75 @@ function AuthenticatedOrdersPage() {
           <OrderDetail 
             order={selectedOrder}
             onClose={handleDetailModalClose}
+            onUpdate={handleUpdateRequest}
+            currentUserRole={user?.role}
           />
         ) : null}
       </Modal>
+
+      {/* Admin Update Order Modal */}
+      <Modal
+        isOpen={showUpdateModal}
+        onClose={handleUpdateModalClose}
+        size="xl"
+      >
+        {updateError && (
+          <div className="p-6 pb-0">
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+              <div className="flex items-center">
+                <svg className="h-5 w-5 text-red-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
+                </svg>
+                <p className="text-red-700">{updateError}</p>
+              </div>
+            </div>
+          </div>
+        )}
+        {orderToUpdate && (
+          <AdminUpdateOrderForm
+            order={orderToUpdate}
+            onUpdate={handleUpdateConfirm}
+            onCancel={handleUpdateModalClose}
+            loading={updating}
+          />
+        )}
+      </Modal>
+
+      {/* Update Success Notification */}
+      {showUpdateSuccessNotification && (
+        <div className="fixed inset-0 flex items-end justify-center px-4 py-6 pointer-events-none sm:p-6 sm:items-start sm:justify-end z-50">
+          <div className="max-w-sm w-full bg-white shadow-lg rounded-lg pointer-events-auto ring-1 ring-black ring-opacity-5 overflow-hidden">
+            <div className="p-4">
+              <div className="flex items-start">
+                <div className="flex-shrink-0">
+                  <svg className="h-6 w-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </div>
+                <div className="ml-3 w-0 flex-1 pt-0.5">
+                  <p className="text-sm font-medium text-gray-900">
+                    Pesanan Berhasil Diupdate
+                  </p>
+                  <p className="mt-1 text-sm text-gray-500">
+                    Status pesanan telah berhasil diperbarui.
+                  </p>
+                </div>
+                <div className="ml-4 flex-shrink-0 flex">
+                  <button
+                    className="bg-white rounded-md inline-flex text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                    onClick={() => setShowUpdateSuccessNotification(false)}
+                  >
+                    <span className="sr-only">Close</span>
+                    <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </DashboardLayout>
   );
 }
