@@ -448,6 +448,24 @@ export const orderApi = {
     const data: Order = await response.json();
     return data;
   },
+
+  // Get order by order number (Public API - no authentication required)
+  async getPublicOrder(orderNumber: string): Promise<Order> {
+    const response = await fetch(`/api/orders/public/${orderNumber}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new ApiError(errorData.error || 'Failed to fetch order', response.status);
+    }
+
+    const data: Order = await response.json();
+    return data;
+  },
 };
 
 // Token management utilities (updated for cookie-based auth)
