@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Call your backend API
-    const backendResponse = await fetch('http://localhost:8000/auth/login', {
+    const backendResponse = await fetch('http://localhost:8001/auth/login', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',

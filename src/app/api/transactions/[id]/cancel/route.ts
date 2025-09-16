@@ -35,7 +35,7 @@ export async function POST(
     // Forward request to backend transaction service
     let response;
     try {
-      response = await fetch(`http://localhost:8000/transactions/${id}/cancel`, {
+      response = await fetch(`http://localhost:8004/transactions/${id}/cancel`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
