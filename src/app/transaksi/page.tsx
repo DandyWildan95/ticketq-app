@@ -46,12 +46,14 @@ export default function TransaksiPage() {
   const [showUpdateSuccessNotification, setShowUpdateSuccessNotification] = useState(false);
   const [searchMode, setSearchMode] = useState(false);
   const [searchedTransaction, setSearchedTransaction] = useState<Transaction | null>(null);
+  const [createdTransaction, setCreatedTransaction] = useState<Transaction | null>(null); // Store created transaction
 
   // Handle transaction creation
   const handleCreateTransaction = async (transactionData: CreateTransactionRequest) => {
     try {
       setCreateError(null);
       const newTransaction = await createTransaction(transactionData);
+      setCreatedTransaction(newTransaction); // Store the created transaction
       setShowCreateModal(false);
       setShowSuccessNotification(true);
       
@@ -412,14 +414,116 @@ export default function TransaksiPage() {
         </div>
       </Modal>
 
-      {/* Success Notification */}
-      <Notification
-        type="success"
-        title="Transaksi Berhasil Dibuat"
-        message="Transaksi baru telah berhasil ditambahkan ke sistem."
-        isVisible={showSuccessNotification}
-        onClose={() => setShowSuccessNotification(false)}
-      />
+      {/* Success Screen - Similar to Guest Flow */}
+      {showSuccessNotification && createdTransaction && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-8 max-w-md w-full mx-4">
+            <div className="text-center mb-6">
+              <div className="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">Transaction Created Successfully!</h2>
+              <p className="text-gray-600">Order Number: <span className="font-semibold text-blue-600">{createdTransaction.order_number}</span></p>
+            </div>
+
+            <div className="border-t border-gray-200 pt-6">
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Payment URL</label>
+                  <div className="flex">
+                    <input
+                      type="text"
+                      value={createdTransaction.payment_url || ''}
+                      readOnly
+                      className="flex-1 px-3 py-2 border border-gray-300 rounded-l-md bg-gray-50 text-sm"
+                    />
+                    <button
+                      onClick={() => {
+                        if (createdTransaction.payment_url) {
+                          navigator.clipboard.writeText(createdTransaction.payment_url);
+                          // You could add a toast notification here if you have a toast system
+                          console.log('Payment URL copied to clipboard');
+                        }
+                      }}
+                      className="px-3 py-2 bg-gray-100 border border-l-0 border-gray-300 rounded-r-md hover:bg-gray-200 transition-colors"
+                      title="Copy to clipboard"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="text-sm text-gray-600">
+                  <p className="mb-2">Amount: <span className="font-semibold">Rp {createdTransaction.amount?.toLocaleString('id-ID')}</span></p>
+                  <p className="mb-2">Transaction Type: <span className="font-semibold">{createdTransaction.transaction_type}</span></p>
+                  <p className="mb-2">Payment Method: <span className="font-semibold">{createdTransaction.payment_method || 'Not selected'}</span></p>
+                  <p>Status: <span className="font-semibold text-yellow-600">{createdTransaction.status}</span></p>
+                </div>
+              </div>
+
+              <div className="mt-6 space-y-3">
+                {createdTransaction.payment_url ? (
+                  <button
+                    onClick={() => window.open(createdTransaction.payment_url, '_blank')}
+                    className="w-full bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors font-medium"
+                  >
+                    Continue to Payment
+                  </button>
+                ) : (
+                  <div className="w-full bg-gray-100 text-gray-500 px-4 py-2 rounded-md text-center font-medium">
+                    Payment URL not available
+                  </div>
+                )}
+                
+                <button
+                  onClick={() => window.open(`/track/${createdTransaction.order_number}`, '_blank')}
+                  className="w-full bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition-colors font-medium"
+                >
+                  Track Order
+                </button>
+                
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => {
+                      setCreatedTransaction(null);
+                      setShowSuccessNotification(false);
+                      setShowCreateModal(true);
+                    }}
+                    className="flex-1 bg-gray-600 text-white px-4 py-2 rounded-md hover:bg-gray-700 transition-colors font-medium"
+                  >
+                    Create Another
+                  </button>
+                  
+                  <button
+                    onClick={() => {
+                      setCreatedTransaction(null);
+                      setShowSuccessNotification(false);
+                    }}
+                    className="flex-1 bg-gray-200 text-gray-800 px-4 py-2 rounded-md hover:bg-gray-300 transition-colors font-medium"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Fallback Success Notification for transactions without createdTransaction data */}
+      {showSuccessNotification && !createdTransaction && (
+        <Notification
+          type="success"
+          title="Transaksi Berhasil Dibuat"
+          message="Transaksi baru telah berhasil ditambahkan ke sistem."
+          isVisible={showSuccessNotification}
+          onClose={() => setShowSuccessNotification(false)}
+        />
+      )}
 
       {/* Cancel Success Notification */}
       <Notification
