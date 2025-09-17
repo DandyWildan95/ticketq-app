@@ -19,6 +19,7 @@ const sidebarItems: SidebarItem[] = [
   { label: 'Produk', href: '/produk' },
   { label: 'Transaksi', href: '/transaksi' },
   { label: 'Pesanan', href: '/pesanan' },
+  { label: 'Payment Admin', href: '/payment-admin' },
   { label: 'Deposit', href: '/deposit' },
   { label: 'Laporan', href: '/laporan' },
   { label: 'Layanan Konsumen', href: '/layanan-konsumen' },

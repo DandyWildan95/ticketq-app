@@ -330,6 +330,25 @@ export const transactionApi = {
     return data;
   },
 
+  // Create new public transaction (no authentication required)
+  async createPublicTransaction(transactionData: CreateTransactionRequest): Promise<Transaction> {
+    const response = await fetch('/api/transactions/public', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(transactionData),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new ApiError(errorData.error || 'Failed to create transaction', response.status);
+    }
+
+    const data: Transaction = await response.json();
+    return data;
+  },
+
   // Cancel transaction by ID
   async cancelTransaction(id: number): Promise<Transaction> {
     const response = await fetch(`/api/transactions/${id}/cancel`, {
@@ -465,6 +484,27 @@ export const orderApi = {
 
     const data: Order = await response.json();
     return data;
+  },
+};
+
+// Payment Admin API
+export const paymentApi = {
+  // Get admin payment token
+  async getAdminToken(): Promise<string> {
+    const response = await fetch('/api/payments/admin/get-token', {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new ApiError(errorData.error || 'Failed to get admin payment token', response.status);
+    }
+
+    const data = await response.json();
+    return data.token;
   },
 };
 
