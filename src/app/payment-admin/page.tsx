@@ -1,51 +1,24 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
 import PaymentConfirmationForm from '@/components/admin/PaymentConfirmationForm';
 import { PageHeader } from '@/components/shared';
-import { paymentApi, ApiError } from '@/lib/api';
 import { useUser } from '@/lib/useUser';
+import { type PaymentConfirmationResponse } from '@/lib/api';
 
 export default function PaymentAdminPage() {
   const { user, loading: userLoading } = useUser();
-  const [adminToken, setAdminToken] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [confirmationResult, setConfirmationResult] = useState<PaymentConfirmationResponse | null>(null);
 
   // Check if user is admin
   const isAdmin = user?.role === 'admin';
 
-  // Fetch admin token
-  const fetchAdminToken = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      
-      console.log('Fetching admin payment token...');
-      const token = await paymentApi.getAdminToken();
-      
-      console.log('Admin token retrieved successfully');
-      setAdminToken(token);
-      
-    } catch (err) {
-      console.error('Failed to fetch admin token:', err);
-      if (err instanceof ApiError) {
-        setError(err.message);
-      } else {
-        setError('Failed to fetch admin token. Please try again.');
-      }
-    } finally {
-      setLoading(false);
-    }
+  // Handle successful payment confirmation
+  const handleConfirmationComplete = (result: PaymentConfirmationResponse) => {
+    setConfirmationResult(result);
+    console.log('Payment confirmation completed:', result);
   };
-
-  // Load token on component mount if user is admin
-  useEffect(() => {
-    if (!userLoading && isAdmin) {
-      fetchAdminToken();
-    }
-  }, [userLoading, isAdmin]);
 
   // Show loading state while checking user
   if (userLoading) {
@@ -94,7 +67,7 @@ export default function PaymentAdminPage() {
         {/* Page Header */}
         <PageHeader
           title="Payment Admin"
-          subtitle="Manage payment tokens and manually confirm user payments"
+          subtitle="Manually confirm user payments with gateway response data"
         />
 
         {/* Admin Info */}
@@ -114,16 +87,16 @@ export default function PaymentAdminPage() {
           </div>
         </div>
 
-        {/* Error Display */}
-        {error && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+        {/* Last Confirmation Result */}
+        {confirmationResult && (
+          <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
             <div className="flex items-center">
-              <svg className="h-5 w-5 text-red-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
+              <svg className="h-5 w-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
               <div>
-                <p className="text-red-700 font-medium">Error</p>
-                <p className="text-red-600 text-sm">{error}</p>
+                <p className="text-green-700 font-medium">Last Confirmation Successful</p>
+                <p className="text-green-600 text-sm">{confirmationResult.message}</p>
               </div>
             </div>
           </div>
@@ -131,9 +104,7 @@ export default function PaymentAdminPage() {
 
         {/* Payment Management Tools */}
         <PaymentConfirmationForm
-          adminToken={adminToken}
-          onRefreshToken={fetchAdminToken}
-          loading={loading}
+          onConfirmationComplete={handleConfirmationComplete}
         />
 
         {/* Additional Admin Tools */}
@@ -172,17 +143,16 @@ export default function PaymentAdminPage() {
             </button>
 
             <button
-              onClick={fetchAdminToken}
-              disabled={loading}
-              className="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors text-left disabled:opacity-50"
+              onClick={() => setConfirmationResult(null)}
+              className="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors text-left"
             >
               <div className="flex items-center space-x-3">
                 <svg className="h-8 w-8 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                 </svg>
                 <div>
-                  <h3 className="font-medium text-gray-900">Refresh Token</h3>
-                  <p className="text-sm text-gray-600">Get new admin token</p>
+                  <h3 className="font-medium text-gray-900">Clear Results</h3>
+                  <p className="text-sm text-gray-600">Reset confirmation history</p>
                 </div>
               </div>
             </button>
@@ -196,19 +166,21 @@ export default function PaymentAdminPage() {
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-gray-600">
             <div>
-              <h4 className="font-medium text-gray-800 mb-2">Admin Token</h4>
+              <h4 className="font-medium text-gray-800 mb-2">Payment Confirmation</h4>
               <ul className="space-y-1">
-                <li>• Obtain token for backend payment operations</li>
-                <li>• Token expires periodically for security</li>
-                <li>• Copy token for use in external tools</li>
+                <li>• Enter gateway response data received from payment processor</li>
+                <li>• Order ID and Transaction ID are required fields</li>
+                <li>• Admin token is automatically handled for security</li>
+                <li>• System validates and confirms payment status</li>
               </ul>
             </div>
             <div>
-              <h4 className="font-medium text-gray-800 mb-2">Payment Confirmation</h4>
+              <h4 className="font-medium text-gray-800 mb-2">Security Features</h4>
               <ul className="space-y-1">
-                <li>• Manually confirm payments when needed</li>
-                <li>• Use Transaction ID or Order Number</li>
-                <li>• Add notes for audit trail</li>
+                <li>• Automatic token management prevents abuse</li>
+                <li>• Form validation ensures data integrity</li>
+                <li>• Real-time feedback on confirmation status</li>
+                <li>• Secure API communication with backend</li>
               </ul>
             </div>
           </div>

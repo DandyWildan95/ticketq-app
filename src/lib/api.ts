@@ -487,6 +487,33 @@ export const orderApi = {
   },
 };
 
+// Gateway response structure for payment confirmation (matches backend curl example)
+export interface GatewayResponse {
+  transaction_id: string;
+  success: boolean;
+  amount: number;
+  currency: string;
+  payment_method: string;
+  metadata: {
+    bank_name?: string;
+    account_number?: string;
+    reference_number: string;
+  };
+}
+
+// Payment confirmation request structure (matches backend curl example)
+export interface PaymentConfirmationRequest {
+  gateway_response: GatewayResponse;
+  token: string;
+}
+
+// Payment confirmation response structure
+export interface PaymentConfirmationResponse {
+  success: boolean;
+  message: string;
+  transaction?: Transaction;
+}
+
 // Payment Admin API
 export const paymentApi = {
   // Get admin payment token
@@ -505,6 +532,25 @@ export const paymentApi = {
 
     const data = await response.json();
     return data.token;
+  },
+
+  // Confirm payment with gateway response data and token
+  async confirmPayment(orderId: string, confirmationData: PaymentConfirmationRequest): Promise<PaymentConfirmationResponse> {
+    const response = await fetch(`/api/payments/${orderId}/confirm`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(confirmationData),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new ApiError(errorData.error || 'Failed to confirm payment', response.status);
+    }
+
+    const data: PaymentConfirmationResponse = await response.json();
+    return data;
   },
 };
 

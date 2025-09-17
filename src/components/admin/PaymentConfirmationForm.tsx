@@ -1,60 +1,99 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { paymentApi, transactionApi, type GatewayResponse, type PaymentConfirmationRequest, type PaymentConfirmationResponse, type Transaction } from '@/lib/api';
 
 interface PaymentConfirmationFormProps {
-  adminToken: string | null;
-  onRefreshToken: () => void;
-  loading?: boolean;
-}
-
-interface PaymentConfirmation {
-  transactionId: string;
-  orderNumber: string;
-  amount: number;
-  confirmationType: 'manual' | 'auto';
-  notes: string;
+  onConfirmationComplete?: (result: PaymentConfirmationResponse) => void;
 }
 
 /**
- * Admin form component for manually confirming user payments
- * Displays admin token and provides payment confirmation tools
+ * Admin form component for confirming user payments with transaction dropdown
+ * Automatically populates gateway response data based on selected transaction
  */
 export default function PaymentConfirmationForm({ 
-  adminToken, 
-  onRefreshToken,
-  loading = false 
+  onConfirmationComplete
 }: PaymentConfirmationFormProps) {
-  const [confirmationData, setConfirmationData] = useState<PaymentConfirmation>({
-    transactionId: '',
-    orderNumber: '',
-    amount: 0,
-    confirmationType: 'manual',
-    notes: ''
-  });
-
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+  const [adminToken, setAdminToken] = useState<string>('');
+  const [loadingTransactions, setLoadingTransactions] = useState(false);
+  const [loadingToken, setLoadingToken] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [confirmationResult, setConfirmationResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Handle form field changes
-  const handleFieldChange = (field: keyof PaymentConfirmation, value: any) => {
-    setConfirmationData(prev => ({ ...prev, [field]: value }));
-    
-    // Clear errors when user starts typing
-    if (error) {
+  // Load transactions on component mount
+  useEffect(() => {
+    loadTransactions();
+    loadAdminToken();
+  }, []);
+
+  // Load all transactions for dropdown
+  const loadTransactions = async () => {
+    try {
+      setLoadingTransactions(true);
       setError(null);
+      
+      const transactionData = await transactionApi.getTransactions();
+      // Filter for transactions that could need payment confirmation
+      const pendingTransactions = transactionData.filter(t => 
+        t.status === 'PENDING' || t.status === 'PROCESSING'
+      );
+      setTransactions(pendingTransactions);
+      
+    } catch (error: unknown) {
+      console.error('Failed to load transactions:', error);
+      setError('Failed to load transactions. Please try again.');
+    } finally {
+      setLoadingTransactions(false);
     }
   };
 
-  // Handle token copy to clipboard
-  const handleCopyToken = async () => {
-    if (!adminToken) return;
-    
+  // Load admin token
+  const loadAdminToken = async () => {
     try {
-      await navigator.clipboard.writeText(adminToken);
-      console.log('Admin token copied to clipboard');
-      // You could add a toast notification here
-    } catch (error) {
-      console.error('Failed to copy token:', error);
+      setLoadingToken(true);
+      const token = await paymentApi.getAdminToken();
+      setAdminToken(token);
+    } catch (error: unknown) {
+      console.error('Failed to load admin token:', error);
+      setError('Failed to load admin token. Please refresh the page.');
+    } finally {
+      setLoadingToken(false);
+    }
+  };
+
+  // Generate gateway response data based on selected transaction
+  const generateGatewayResponse = (transaction: Transaction): GatewayResponse => {
+    // Extract order suffix (e.g., "ORD-832A5177" -> "832A5177")
+    const orderSuffix = transaction.order_number.replace('ORD-', '');
+    
+    return {
+      transaction_id: `TEST-${orderSuffix}`,
+      success: true,
+      amount: transaction.amount,
+      currency: transaction.currency,
+      payment_method: 'bank_transfer',
+      metadata: {
+        bank_name: 'BNI',
+        account_number: '1122334455',
+        reference_number: `REF-TEST-${orderSuffix}`
+      }
+    };
+  };
+
+  // Handle transaction selection
+  const handleTransactionChange = (transactionId: string) => {
+    if (!transactionId) {
+      setSelectedTransaction(null);
+      return;
+    }
+
+    const transaction = transactions.find(t => t.id.toString() === transactionId);
+    setSelectedTransaction(transaction || null);
+    
+    // Clear previous errors when selecting new transaction
+    if (error) {
+      setError(null);
     }
   };
 
@@ -62,8 +101,13 @@ export default function PaymentConfirmationForm({
   const handleConfirmPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!confirmationData.transactionId && !confirmationData.orderNumber) {
-      setError('Please provide either Transaction ID or Order Number');
+    if (!selectedTransaction) {
+      setError('Please select a transaction to confirm');
+      return;
+    }
+
+    if (!adminToken) {
+      setError('Admin token not available. Please refresh the page.');
       return;
     }
 
@@ -71,25 +115,37 @@ export default function PaymentConfirmationForm({
     setError(null);
     
     try {
-      // For now, just simulate the confirmation process
-      // In a real implementation, you would call a backend API here
-      await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate API call
+      // Generate gateway response data
+      const gatewayResponse = generateGatewayResponse(selectedTransaction);
+
+      const confirmationRequest: PaymentConfirmationRequest = {
+        gateway_response: gatewayResponse,
+        token: adminToken
+      };
+
+      // Extract order ID from order_number (remove "ORD-" prefix)
+      const orderId = selectedTransaction.order_number;
+
+      // Call the payment confirmation API
+      const result = await paymentApi.confirmPayment(orderId, confirmationRequest);
       
-      const result = `Payment confirmed for ${confirmationData.orderNumber || confirmationData.transactionId}`;
-      setConfirmationResult(result);
+      setConfirmationResult(`Payment confirmed successfully for order ${orderId}`);
       
-      // Reset form
-      setConfirmationData({
-        transactionId: '',
-        orderNumber: '',
-        amount: 0,
-        confirmationType: 'manual',
-        notes: ''
-      });
+      // Notify parent component about successful confirmation
+      if (onConfirmationComplete) {
+        onConfirmationComplete(result);
+      }
       
-    } catch (error) {
+      // Reset selection after successful confirmation
+      setSelectedTransaction(null);
+      
+      // Reload transactions to get updated status
+      await loadTransactions();
+      
+    } catch (error: unknown) {
       console.error('Payment confirmation failed:', error);
-      setError('Failed to confirm payment. Please try again.');
+      const errorMessage = error instanceof Error ? error.message : 'Failed to confirm payment. Please try again.';
+      setError(errorMessage);
     } finally {
       setConfirming(false);
     }
@@ -97,60 +153,9 @@ export default function PaymentConfirmationForm({
 
   return (
     <div className="space-y-6">
-      {/* Admin Token Section */}
+      {/* Transaction Selection */}
       <div className="bg-white p-6 rounded-lg shadow-sm border">
-        <h2 className="text-xl font-bold text-gray-900 mb-4">Admin Payment Token</h2>
-        
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Current Token
-            </label>
-            {loading ? (
-              <div className="flex items-center space-x-2">
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
-                <span className="text-gray-500">Loading token...</span>
-              </div>
-            ) : adminToken ? (
-              <div className="flex items-center space-x-2">
-                <input
-                  type="text"
-                  value={adminToken}
-                  readOnly
-                  className="flex-1 border border-gray-300 rounded-lg px-3 py-2 bg-gray-50 text-gray-600 font-mono text-sm"
-                />
-                <button
-                  onClick={handleCopyToken}
-                  className="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center space-x-1"
-                  title="Copy to clipboard"
-                >
-                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                  </svg>
-                  <span>Copy</span>
-                </button>
-              </div>
-            ) : (
-              <div className="text-gray-500 italic">No token available</div>
-            )}
-          </div>
-          
-          <button
-            onClick={onRefreshToken}
-            disabled={loading}
-            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
-          >
-            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            <span>{loading ? 'Refreshing...' : 'Refresh Token'}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Payment Confirmation Section */}
-      <div className="bg-white p-6 rounded-lg shadow-sm border">
-        <h2 className="text-xl font-bold text-gray-900 mb-4">Manual Payment Confirmation</h2>
+        <h2 className="text-xl font-bold text-gray-900 mb-4">Select Transaction to Confirm</h2>
         
         {error && (
           <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
@@ -174,86 +179,162 @@ export default function PaymentConfirmationForm({
           </div>
         )}
 
-        <form onSubmit={handleConfirmPayment} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Transaction ID
-              </label>
-              <input
-                type="text"
-                value={confirmationData.transactionId}
-                onChange={(e) => handleFieldChange('transactionId', e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                placeholder="Enter transaction ID"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Order Number
-              </label>
-              <input
-                type="text"
-                value={confirmationData.orderNumber}
-                onChange={(e) => handleFieldChange('orderNumber', e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                placeholder="Enter order number (e.g., ORD-12345)"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Amount (IDR)
-              </label>
-              <input
-                type="number"
-                value={confirmationData.amount}
-                onChange={(e) => handleFieldChange('amount', Number(e.target.value))}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                placeholder="0"
-                min="0"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Confirmation Type
-              </label>
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Select Transaction <span className="text-red-500">*</span>
+            </label>
+            {loadingTransactions ? (
+              <div className="flex items-center space-x-2 p-3 border border-gray-300 rounded-lg bg-gray-50">
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                <span className="text-gray-500">Loading transactions...</span>
+              </div>
+            ) : (
               <select
-                value={confirmationData.confirmationType}
-                onChange={(e) => handleFieldChange('confirmationType', e.target.value)}
+                value={selectedTransaction?.id || ''}
+                onChange={(e) => handleTransactionChange(e.target.value)}
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               >
-                <option value="manual">Manual Confirmation</option>
-                <option value="auto">Auto Confirmation</option>
+                <option value="">Choose a transaction to confirm</option>
+                {transactions.map((transaction) => (
+                  <option key={transaction.id} value={transaction.id}>
+                    {transaction.order_number} - {transaction.email} - IDR {transaction.amount.toLocaleString()} - {transaction.status}
+                  </option>
+                ))}
               </select>
+            )}
+            {transactions.length === 0 && !loadingTransactions && (
+              <p className="text-sm text-gray-500 mt-1">No pending transactions found</p>
+            )}
+          </div>
+
+          <div className="flex space-x-2">
+            <button
+              onClick={loadTransactions}
+              disabled={loadingTransactions}
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
+            >
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>{loadingTransactions ? 'Refreshing...' : 'Refresh List'}</span>
+            </button>
+
+            <button
+              onClick={loadAdminToken}
+              disabled={loadingToken}
+              className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
+            >
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m0 0a2 2 0 012 2m-2-2a2 2 0 00-2 2m2-2V5a2 2 0 00-2-2" />
+              </svg>
+              <span>{loadingToken ? 'Loading...' : 'Refresh Token'}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Transaction Details & Gateway Response Preview */}
+      {selectedTransaction && (
+        <div className="bg-white p-6 rounded-lg shadow-sm border">
+          <h3 className="text-lg font-medium text-gray-900 mb-4">Transaction Details & Gateway Response Preview</h3>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Transaction Info */}
+            <div>
+              <h4 className="font-medium text-gray-800 mb-3">Selected Transaction</h4>
+              <dl className="space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <dt className="text-gray-600">Order Number:</dt>
+                  <dd className="font-medium">{selectedTransaction.order_number}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-gray-600">Email:</dt>
+                  <dd>{selectedTransaction.email}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-gray-600">Amount:</dt>
+                  <dd className="font-medium">{selectedTransaction.currency} {selectedTransaction.amount.toLocaleString()}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-gray-600">Status:</dt>
+                  <dd>
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                      selectedTransaction.status === 'PENDING' 
+                        ? 'bg-yellow-100 text-yellow-800' 
+                        : 'bg-blue-100 text-blue-800'
+                    }`}>
+                      {selectedTransaction.status}
+                    </span>
+                  </dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-gray-600">Payment Method:</dt>
+                  <dd>{selectedTransaction.payment_method || 'Not set'}</dd>
+                </div>
+              </dl>
+            </div>
+
+            {/* Gateway Response Preview */}
+            <div>
+              <h4 className="font-medium text-gray-800 mb-3">Gateway Response (Auto-generated)</h4>
+              <pre className="bg-gray-50 p-3 rounded-lg text-xs text-gray-700 overflow-x-auto">
+{JSON.stringify(generateGatewayResponse(selectedTransaction), null, 2)}
+              </pre>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Payment Confirmation Form */}
+      <form onSubmit={handleConfirmPayment} className="bg-white p-6 rounded-lg shadow-sm border">
+        <h3 className="text-lg font-medium text-gray-900 mb-4">Confirm Payment</h3>
+        
+        <div className="space-y-4">
+          {/* Admin Token Status */}
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <div className="flex items-center">
+              <svg className="h-5 w-5 text-blue-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <div>
+                <p className="text-blue-800 font-medium">
+                  {adminToken ? 'Admin Token Ready' : 'Loading Admin Token...'}
+                </p>
+                <p className="text-blue-700 text-sm">
+                  Token will be automatically included in the confirmation request
+                </p>
+              </div>
             </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Notes
-            </label>
-            <textarea
-              value={confirmationData.notes}
-              onChange={(e) => handleFieldChange('notes', e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              rows={3}
-              placeholder="Add any notes about this payment confirmation..."
-            />
-          </div>
+          {/* Confirmation Details */}
+          {selectedTransaction && (
+            <div className="bg-gray-50 p-4 rounded-lg">
+              <h4 className="font-medium text-gray-800 mb-2">Confirmation Summary</h4>
+              <ul className="text-sm text-gray-600 space-y-1">
+                <li>• <strong>Order:</strong> {selectedTransaction.order_number}</li>
+                <li>• <strong>Test Transaction ID:</strong> TEST-{selectedTransaction.order_number.replace('ORD-', '')}</li>
+                <li>• <strong>Amount:</strong> {selectedTransaction.currency} {selectedTransaction.amount.toLocaleString()}</li>
+                <li>• <strong>Reference:</strong> REF-TEST-{selectedTransaction.order_number.replace('ORD-', '')}</li>
+                <li>• <strong>Bank:</strong> BNI (Default)</li>
+                <li>• <strong>Success Status:</strong> true</li>
+              </ul>
+            </div>
+          )}
 
-          <div className="flex items-center justify-between">
+          {/* Submit Button */}
+          <div className="flex items-center justify-between pt-4">
             <div className="text-sm text-gray-600">
-              Provide either Transaction ID or Order Number to confirm payment
+              {selectedTransaction 
+                ? 'Ready to confirm payment with auto-generated gateway response'
+                : 'Please select a transaction to confirm'
+              }
             </div>
             
             <button
               type="submit"
-              disabled={confirming || (!confirmationData.transactionId && !confirmationData.orderNumber)}
+              disabled={confirming || !selectedTransaction || !adminToken}
               className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
             >
               {confirming && (
@@ -262,22 +343,24 @@ export default function PaymentConfirmationForm({
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
               )}
-              <span>{confirming ? 'Confirming...' : 'Confirm Payment'}</span>
+              <span>{confirming ? 'Confirming Payment...' : 'Confirm Payment'}</span>
             </button>
           </div>
-        </form>
-      </div>
+        </div>
+      </form>
 
-      {/* Token Usage Instructions */}
+      {/* Instructions */}
       <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
         <h3 className="text-lg font-medium text-blue-900 mb-2">
-          Token Usage Instructions
+          Payment Confirmation Instructions
         </h3>
         <ul className="text-blue-800 space-y-1 text-sm">
-          <li>• Use the admin token for authenticating payment operations</li>
-          <li>• Token is required for backend payment confirmation APIs</li>
-          <li>• Refresh token periodically for security</li>
-          <li>• Keep token secure and don't share with unauthorized users</li>
+          <li>• Select a pending transaction from the dropdown list</li>
+          <li>• Gateway response data is automatically generated with TEST prefix</li>
+          <li>• Transaction ID format: TEST-{'{order_suffix}'}</li>
+          <li>• Reference number format: REF-TEST-{'{order_suffix}'}</li>
+          <li>• Admin token is handled automatically for security</li>
+          <li>• Success status is always set to true for test confirmations</li>
         </ul>
       </div>
     </div>
