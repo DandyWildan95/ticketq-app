@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
 import {
   LoadingState,
@@ -11,6 +11,7 @@ import {
   StatsSummary,
   Modal,
   Notification,
+  ClientSearch,
 } from '@/components/shared';
 import { TransactionTable, CreateTransactionForm, TransactionDetail, TransactionSearch, CancelTransactionConfirm, AdminUpdateTransactionForm } from '@/components/transactions';
 import AuthStatus from '@/components/auth/AuthStatus';
@@ -47,6 +48,7 @@ export default function TransaksiPage() {
   const [searchMode, setSearchMode] = useState(false);
   const [searchedTransaction, setSearchedTransaction] = useState<Transaction | null>(null);
   const [createdTransaction, setCreatedTransaction] = useState<Transaction | null>(null); // Store created transaction
+  const [clientSearchTerm, setClientSearchTerm] = useState(''); // Client-side search state
 
   // Handle transaction creation
   const handleCreateTransaction = async (transactionData: CreateTransactionRequest) => {
@@ -116,6 +118,26 @@ export default function TransaksiPage() {
     setSearchedTransaction(null);
     clearTransaction();
   }, [clearTransaction]);
+
+  // Client-side search handler
+  const handleClientSearch = useCallback((searchTerm: string) => {
+    setClientSearchTerm(searchTerm);
+  }, []);
+
+  // Filter transactions based on client search term
+  const filteredTransactions = useMemo(() => {
+    if (!clientSearchTerm) {
+      return transactions;
+    }
+    
+    const lowerSearchTerm = clientSearchTerm.toLowerCase();
+    return transactions.filter(transaction => 
+      transaction.order_number.toLowerCase().includes(lowerSearchTerm) ||
+      transaction.email.toLowerCase().includes(lowerSearchTerm) ||
+      transaction.status.toLowerCase().includes(lowerSearchTerm) ||
+      transaction.transaction_type.toLowerCase().includes(lowerSearchTerm)
+    );
+  }, [transactions, clientSearchTerm]);
 
   // Handle transaction cancel request
   const handleCancelRequest = (transaction: Transaction) => {
@@ -312,7 +334,9 @@ export default function TransaksiPage() {
           title="Daftar Transaksi"
           subtitle={searchMode 
             ? `Hasil pencarian ${searchedTransaction ? '(1 transaksi ditemukan)' : '(tidak ditemukan)'}`
-            : `Total ${transactions.length} transaksi ditemukan`
+            : clientSearchTerm 
+              ? `${filteredTransactions.length} transaksi ditemukan dari ${transactions.length} total (filtered by: "${clientSearchTerm}")`
+              : `Total ${transactions.length} transaksi ditemukan`
           }
           actionButton={headerActions}
         />
@@ -331,6 +355,17 @@ export default function TransaksiPage() {
             onClear={handleSearchClear}
           />
         </div>
+
+        {/* Client-side Transaction Filter */}
+        {!searchMode && (
+          <div className="p-6 pt-0">
+            <ClientSearch
+              onSearch={handleClientSearch}
+              placeholder="Search by order number, email, status, or transaction type..."
+              loading={loading}
+            />
+          </div>
+        )}
 
         {/* Transactions Content */}
         {searchMode ? (
@@ -370,13 +405,18 @@ export default function TransaksiPage() {
               title="Tidak Ada Transaksi"
               description="Belum ada transaksi yang tercatat dalam sistem."
             />
+          ) : filteredTransactions.length === 0 ? (
+            <EmptyState 
+              title="Tidak Ada Hasil Ditemukan"
+              description={`Tidak ada transaksi yang sesuai dengan pencarian "${clientSearchTerm}".`}
+            />
           ) : (
             <>
               <TransactionTable 
-                transactions={transactions} 
+                transactions={filteredTransactions} 
                 onTransactionClick={handleTransactionClick}
               />
-              <StatsSummary transactions={transactions} />
+              <StatsSummary transactions={filteredTransactions} />
             </>
           )
         )}
