@@ -23,7 +23,7 @@ export default function FormSelect({
     <div className={`mb-4 md:mb-6 ${className}`}>
       {/* Mobile: Stack vertically, Desktop: Side by side */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-6">
-        <label className={`text-lg md:text-2xl lg:text-3xl font-semibold leading-tight md:leading-[47px] transition-colors duration-200 ${
+        <label className={`text-sm md:text-xl lg:text-2xl font-semibold leading-tight transition-colors duration-200 ${
           error ? 'text-red-500' : 'text-black'
         }`}>
           {label}

@@ -15,36 +15,48 @@ export default function PaymentConfirmationPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Get transaction data from URL params or local storage
+    // Get transaction data from URL params
     const transactionId = searchParams.get('transaction_id');
     const orderId = searchParams.get('order_id');
     
-    // For demo purposes, create mock payment response
-    // In a real implementation, you would fetch this from your backend
-    const mockPaymentResponse: MidtransPaymentResponse = {
-      status_code: '201',
-      status_message: 'Success, transaction is created',
-      transaction_id: transactionId || 'mid-transaction-123',
-      order_id: orderId || 'TQ-1234567890',
-      gross_amount: state.priceBreakdown.totalPrice.toString(),
-      payment_type: 'bank_transfer',
-      transaction_time: new Date().toISOString(),
-      transaction_status: 'pending',
-      va_numbers: [
-        {
-          bank: state.paymentMethod.selectedBank?.toLowerCase() || 'bca',
-          va_number: '12345678901'
+    if (!transactionId || !orderId) {
+      setError('Invalid payment information');
+      setLoading(false);
+      return;
+    }
+    
+    // First try to get the payment data from the context if it exists
+    if (state.paymentResponse && state.paymentResponse.order_id === orderId) {
+      setPaymentData(state.paymentResponse);
+      setLoading(false);
+      return;
+    }
+    
+    // If not in context, fetch transaction status from backend
+    const fetchTransactionStatus = async () => {
+      try {
+        // First try to get the full payment data from the API
+        let response = await fetch(`/api/payment/midtrans?order_id=${orderId}`);
+        
+        // If that fails, fall back to the status API
+        if (!response.ok) {
+          response = await fetch(`/api/payment/midtrans/status?order_id=${orderId}`);
+          if (!response.ok) {
+            throw new Error('Failed to fetch transaction status');
+          }
         }
-      ],
-      fraud_status: 'accept'
+        
+        const data = await response.json();
+        setPaymentData(data);
+      } catch (err) {
+        setError('Failed to load payment information');
+      } finally {
+        setLoading(false);
+      }
     };
     
-    // Simulate API call
-    setTimeout(() => {
-      setPaymentData(mockPaymentResponse);
-      setLoading(false);
-    }, 1000);
-  }, [searchParams, state.priceBreakdown.totalPrice, state.paymentMethod.selectedBank]);
+    fetchTransactionStatus();
+  }, [searchParams, state.paymentResponse]);
 
   if (loading) {
     return (
@@ -60,12 +72,20 @@ export default function PaymentConfirmationPage() {
         <div className="text-center text-red-600">
           <h1 className="text-2xl font-semibold mb-4">Error</h1>
           <p>{error}</p>
-          <button 
-            onClick={() => router.push('/payment/bayar')}
-            className="mt-4 bg-blue-600 text-white px-4 py-2 rounded-md"
-          >
-            Kembali ke Pembayaran
-          </button>
+          <div className="flex justify-center mt-4 space-x-4">
+            <button 
+              onClick={() => window.location.reload()}
+              className="bg-gray-600 text-white px-4 py-2 rounded-md"
+            >
+              Refresh Halaman
+            </button>
+            <button 
+              onClick={() => router.push('/payment/bayar')}
+              className="bg-blue-600 text-white px-4 py-2 rounded-md"
+            >
+              Kembali ke Pembayaran
+            </button>
+          </div>
         </div>
       </div>
     );

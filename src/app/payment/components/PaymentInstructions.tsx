@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useAppContext } from '@/lib/AppContext';
 import { MidtransPaymentResponse } from '@/lib/midtransService';
+import { QRCodeSVG } from 'qrcode.react';
 
 interface PaymentInstructionsProps {
   paymentResponse: MidtransPaymentResponse;
@@ -48,6 +49,17 @@ export default function PaymentInstructions({ paymentResponse }: PaymentInstruct
       return bankMap[bankCode] || { name: 'Bank Transfer', logo: '' };
     }
     
+    if (paymentResponse.payment_type === 'qris') {
+      const acquirer = paymentResponse.acquirer || '';
+      const ewalletMap: Record<string, { name: string, logo: string }> = {
+        'gopay': { name: 'GoPay', logo: '/images/gopay-logo.png' },
+        'shopeepay': { name: 'ShopeePay', logo: '/images/shopeepay-logo.png' },
+        'linkaja': { name: 'LinkAja', logo: '/images/linkaja-logo.png' }
+      };
+      
+      return ewalletMap[acquirer] || { name: 'QRIS', logo: '' };
+    }
+    
     return { name: 'E-Wallet', logo: '' };
   };
   
@@ -69,7 +81,10 @@ export default function PaymentInstructions({ paymentResponse }: PaymentInstruct
         <div className="flex items-center justify-between mb-6">
           <div>
             <h2 className="text-xl font-semibold text-gray-800">{bankInfo.name}</h2>
-            <p className="text-gray-600">Virtual Account</p>
+            <p className="text-gray-600">
+              {paymentResponse.payment_type === 'bank_transfer' ? 'Virtual Account' : 
+               paymentResponse.payment_type === 'qris' ? 'QRIS Payment' : 'Payment'}
+            </p>
           </div>
           {bankInfo.logo && (
             <div className="w-16 h-16 bg-gray-200 rounded-md flex items-center justify-center">
@@ -78,18 +93,139 @@ export default function PaymentInstructions({ paymentResponse }: PaymentInstruct
           )}
         </div>
         
-        <div className="mb-6">
-          <p className="text-sm text-gray-600 mb-1">Nomor Virtual Account</p>
-          <div className="flex items-center justify-between bg-gray-50 p-3 rounded-md">
-            <p className="text-xl font-mono font-semibold">
-              {paymentResponse.payment_type === 'bank_transfer' && paymentResponse.va_numbers?.[0]?.va_number}
-              {paymentResponse.payment_type === 'echannel' && paymentResponse.permata_va_number}
-            </p>
-            <button className="text-blue-600 hover:text-blue-800 font-medium">
-              Salin
-            </button>
+        {paymentResponse.payment_type === 'qris' && (
+          <div className="mb-6">
+            <p className="text-sm text-gray-600 mb-1">Scan QR Code</p>
+            <div className="flex flex-col items-center bg-gray-50 p-4 rounded-md">
+              {paymentResponse.qr_string ? (
+                <div className="relative w-64 h-64 mb-2">
+                  {/* Check if qr_string is a valid base64 image or QRIS data */}
+                  {paymentResponse.qr_string.startsWith('0002') ? (
+                    <div className="w-full h-full flex flex-col items-center justify-center">
+                      <div id="qr-code-container" className="border border-gray-300 rounded-lg p-4 w-full h-full flex items-center justify-center">
+                        <QRCodeSVG 
+                          value={paymentResponse.qr_string}
+                          size={200}
+                          level="H"
+                        />
+                      </div>
+                      <div className="mt-2 text-xs text-gray-500 text-center">
+                        Scan QR code ini dengan aplikasi QRIS
+                      </div>
+                      <div className="flex space-x-2 mt-2">
+                        <button
+                          onClick={() => {
+                            if (paymentResponse.qr_string) {
+                              navigator.clipboard.writeText(paymentResponse.qr_string);
+                              alert('QRIS data berhasil disalin ke clipboard');
+                            }
+                          }}
+                          className="text-xs text-blue-500 hover:text-blue-700 underline"
+                        >
+                          Salin QRIS data
+                        </button>
+                        <button
+                          onClick={() => {
+                            // Create a canvas element to render the QR code
+                            const canvas = document.createElement('canvas');
+                            const qrContainer = document.getElementById('qr-code-container');
+                            if (qrContainer && qrContainer.querySelector('svg')) {
+                              const svgElement = qrContainer.querySelector('svg');
+                              const svgData = new XMLSerializer().serializeToString(svgElement);
+                              const img = new Image();
+                              img.onload = () => {
+                                canvas.width = img.width;
+                                canvas.height = img.height;
+                                const ctx = canvas.getContext('2d');
+                                if (ctx) {
+                                  ctx.fillStyle = 'white';
+                                  ctx.fillRect(0, 0, canvas.width, canvas.height);
+                                  ctx.drawImage(img, 0, 0);
+                                  canvas.toBlob((blob) => {
+                                    if (blob) {
+                                      navigator.clipboard.write([
+                                        new ClipboardItem({ 'image/png': blob })
+                                      ]).then(() => {
+                                        alert('QR code berhasil disalin ke clipboard');
+                                      }).catch(err => {
+                                        console.error('Gagal menyalin QR code:', err);
+                                        alert('Gagal menyalin QR code. Silakan coba lagi.');
+                                      });
+                                    }
+                                  });
+                                }
+                              };
+                              img.src = 'data:image/svg+xml;base64,' + btoa(svgData);
+                            }
+                          }}
+                          className="text-xs text-blue-500 hover:text-blue-700 underline"
+                        >
+                          Salin QR Image
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <img 
+                      src={`data:image/png;base64,${paymentResponse.qr_string}`} 
+                      alt="QRIS QR Code"
+                      className="w-full h-full object-contain"
+                    />
+                  )}
+                </div>
+              ) : paymentResponse.qr_url ? (
+                <div className="relative w-64 h-64 mb-2">
+                  <img 
+                    src={paymentResponse.qr_url} 
+                    alt="QRIS QR Code"
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+              ) : (
+                <div className="w-64 h-64 bg-gray-200 flex flex-col items-center justify-center mb-2">
+                  <span className="text-gray-500 mb-2">QR Code tidak tersedia</span>
+                  <p className="text-sm text-gray-600 text-center px-4">
+                    Server Midtrans sedang sibuk. Silakan coba refresh halaman atau kembali ke halaman pembayaran untuk mencoba lagi.
+                  </p>
+                  <button 
+                    onClick={() => window.location.reload()}
+                    className="mt-4 bg-blue-600 text-white px-4 py-2 rounded-md text-sm"
+                  >
+                    Refresh Halaman
+                  </button>
+                </div>
+              )}
+              <p className="text-sm text-gray-600 mt-2">Scan QR code ini menggunakan aplikasi {bankInfo.name}</p>
+            </div>
           </div>
-        </div>
+        )}
+        
+        {paymentResponse.payment_type === 'bank_transfer' && (
+          <div className="mb-6">
+            <p className="text-sm text-gray-600 mb-1">Nomor Virtual Account</p>
+            <div className="flex items-center justify-between bg-gray-50 p-3 rounded-md">
+              <p className="text-xl font-mono font-semibold">
+                {paymentResponse.va_numbers?.[0]?.va_number}
+              </p>
+              <button className="text-blue-600 hover:text-blue-800 font-medium">
+                Salin
+              </button>
+            </div>
+          </div>
+        )}
+        
+        {paymentResponse.payment_type === 'echannel' && (
+          <div className="mb-6">
+            <p className="text-sm text-gray-600 mb-1">Nomor Virtual Account</p>
+            <div className="flex items-center justify-between bg-gray-50 p-3 rounded-md">
+              <p className="text-xl font-mono font-semibold">
+                {paymentResponse.permata_va_number}
+              </p>
+              <button className="text-blue-600 hover:text-blue-800 font-medium">
+                Salin
+              </button>
+            </div>
+          </div>
+        )}
         
         <div className="mb-6">
           <p className="text-sm text-gray-600 mb-1">Total Pembayaran</p>
@@ -112,6 +248,22 @@ export default function PaymentInstructions({ paymentResponse }: PaymentInstruct
       {/* Payment Instructions */}
       <div className="mb-8">
         <h2 className="text-xl font-semibold text-gray-800 mb-4">Cara Pembayaran</h2>
+        
+        {paymentResponse.payment_type === 'qris' && (
+          <div className="space-y-4">
+            <div className="border-b pb-2">
+              <h3 className="font-medium mb-2">Pembayaran QRIS dengan {bankInfo.name}</h3>
+              <ol className="list-decimal pl-5 space-y-2 text-sm text-gray-700">
+                <li>Buka aplikasi {bankInfo.name} di smartphone Anda</li>
+                <li>Pilih menu "Scan" atau "Pay" pada aplikasi</li>
+                <li>Arahkan kamera ke kode QR yang ditampilkan di atas</li>
+                <li>Periksa detail transaksi pada aplikasi</li>
+                <li>Masukkan PIN atau konfirmasi pembayaran sesuai petunjuk</li>
+                <li>Pembayaran selesai! Simpan bukti pembayaran Anda</li>
+              </ol>
+            </div>
+          </div>
+        )}
         
         {paymentResponse.payment_type === 'bank_transfer' && paymentResponse.va_numbers?.[0]?.bank === 'bca' && (
           <div className="space-y-4">

@@ -24,31 +24,31 @@ export interface MidtransTransactionDetails {
 export interface MidtransPaymentRequest {
   order_id: string;
   amount: number;
-  payment_type: 'bank_transfer' | 'echannel' | 'gopay' | 'dana';
+  payment_type: 'bank_transfer' | 'echannel' | 'gopay' | 'qris';
   bank?: 'bca' | 'bni' | 'mandiri';
+  acquirer?: 'dana' | 'linkaja' | 'shopeepay' | 'gopay';
   customer_details: MidtransCustomerDetails;
   item_details?: MidtransItemDetails[];
 }
 
 export interface MidtransPaymentResponse {
   status_code: string;
-  status_message: string;
+  status_message?: string;
   transaction_id: string;
   order_id: string;
   gross_amount: string;
   payment_type: string;
   transaction_time: string;
   transaction_status: string;
-  va_numbers?: Array<{
-    bank: string;
-    va_number: string;
-  }>;
+  va_numbers?: Array<{ bank: string; va_number: string }>;
+  bill_key?: string;
+  biller_code?: string;
   permata_va_number?: string;
   fraud_status?: string;
-  actions?: Array<{
-    name: string;
-    url: string;
-  }>;
+  actions?: Array<{ name: string; method: string; url: string }>;
+  acquirer?: string;
+  qr_string?: string;
+  qr_url?: string;
 }
 
 export interface MidtransConfig {
@@ -61,11 +61,21 @@ export interface MidtransConfig {
 // Error class for Midtrans API errors
 export class MidtransError extends Error {
   status: number;
+  retry_recommended: boolean;
+  transaction_id: string | null;
+  order_id: string | null;
   
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, options?: {
+    retry_recommended?: boolean;
+    transaction_id?: string | null;
+    order_id?: string | null;
+  }) {
     super(message);
     this.name = 'MidtransError';
     this.status = status;
+    this.retry_recommended = options?.retry_recommended || false;
+    this.transaction_id = options?.transaction_id || null;
+    this.order_id = options?.order_id || null;
   }
 }
 
@@ -101,6 +111,18 @@ export const midtransService = {
         throw new MidtransError('Payment gateway is not configured. Please contact support.', 500);
       }
       
+      // Validate item details if present
+      if (paymentData.item_details && paymentData.item_details.length > 0) {
+        const totalItemsAmount = paymentData.item_details.reduce(
+          (sum, item) => sum + (item.price * item.quantity), 0
+        );
+        
+        // Check if total matches the amount
+        if (totalItemsAmount !== paymentData.amount) {
+          console.warn('Item details total does not match amount. This may cause payment errors.');
+        }
+      }
+      
       const response = await fetch('/api/payment/midtrans', {
         method: 'POST',
         headers: {
@@ -111,7 +133,18 @@ export const midtransService = {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new MidtransError(errorData.error || 'Failed to create payment', response.status);
+        let errorMessage = errorData.error || 'Failed to create payment';
+        
+        // Try to extract more detailed error information if available
+        if (errorData.validation_messages) {
+          errorMessage += ': ' + errorData.validation_messages.join(', ');
+        }
+        
+        throw new MidtransError(errorMessage, response.status, {
+          retry_recommended: errorData.retry_recommended || false,
+          transaction_id: errorData.transaction_id || null,
+          order_id: errorData.order_id || null
+        });
       }
 
       return await response.json();

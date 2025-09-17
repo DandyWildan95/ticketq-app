@@ -26,8 +26,11 @@ export async function GET(request: Request) {
     if (skip) backendParams.append('skip', skip);
     if (limit) backendParams.append('limit', limit);
 
-    // Call backend API with pagination only
+    // Call backend API directly (8004) until API gateway is configured with orders service
     const backendUrl = `http://localhost:8004/orders${backendParams.toString() ? `?${backendParams.toString()}` : ''}`;
+    
+    console.log(`Fetching orders from: ${backendUrl}`);
+    console.log(`Authorization header: Bearer ${authToken.substring(0, 30)}...`);
     
     const response = await fetch(backendUrl, {
       headers: {
@@ -36,11 +39,24 @@ export async function GET(request: Request) {
       },
     });
 
+    console.log(`Backend response status: ${response.status}`);
+    console.log(`Backend response headers:`, Object.fromEntries(response.headers.entries()));
+
     if (!response.ok) {
       const errorText = await response.text();
-      console.error('Backend API error:', errorText);
+      console.error('Backend API error:', response.status, errorText);
+      
+      // Try to parse error response if it's JSON
+      let errorMessage = 'Failed to fetch orders from backend';
+      try {
+        const errorData = JSON.parse(errorText);
+        errorMessage = errorData.detail || errorData.message || errorMessage;
+      } catch {
+        errorMessage = errorText || errorMessage;
+      }
+
       return NextResponse.json(
-        { error: 'Failed to fetch orders from backend' },
+        { error: errorMessage },
         { status: response.status }
       );
     }

@@ -4,13 +4,15 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppContext } from '@/lib/AppContext';
 import { PaymentMethod } from '@/types';
+import { midtransService, MidtransPaymentRequest } from '@/lib/midtransService';
 
 export default function Bayar() {
   const router = useRouter();
   const { state, dispatch } = useAppContext();
   const { bookerData, travelerData, flightDetails, priceBreakdown } = state;
   
-  const [selectedTab, setSelectedTab] = useState<'bank-transfer' | 'dana'>('bank-transfer');
+  const [selectedTab, setSelectedTab] = useState<'bank-transfer' | 'qris'>('bank-transfer');
+  const [selectedEwallet, setSelectedEwallet] = useState<'gopay' | 'shopeepay' | 'linkaja'>('gopay');
   const [selectedBank, setSelectedBank] = useState<'BCA' | 'Mandiri' | 'BNI'>('BCA');
   const [countdown, setCountdown] = useState<number>(600); // 10 minutes in seconds
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -36,22 +38,131 @@ export default function Bayar() {
     return amount.toLocaleString('id-ID');
   };
   
-  const handleVerifyPayment = () => {
+  const handleVerifyPayment = async () => {
     try {
       setIsLoading(true);
       setError(null);
       
-      // For testing: Simulate successful payment verification
-      setTimeout(() => {
-        setIsLoading(false);
-        // Update payment status in context
-        dispatch({ type: 'SET_PAYMENT_VERIFIED', payload: true });
-        // Navigate to e-ticket step
-        dispatch({ type: 'SET_CURRENT_STEP', payload: 'pembayaran-6' });
-      }, 1500);
+      // Generate a unique order ID
+      const orderId = midtransService.generateOrderId();
+      
+      // Create payment request payload
+      const paymentData: MidtransPaymentRequest = {
+        order_id: orderId,
+        amount: priceBreakdown.totalPrice,
+        payment_type: selectedTab === 'qris' ? 'qris' : 'bank_transfer',
+        bank: selectedTab === 'bank-transfer' ? midtransService.formatBankCode(selectedBank) : undefined,
+        acquirer: selectedTab === 'qris' ? selectedEwallet : undefined,
+        customer_details: {
+          first_name: bookerData.firstName,
+          last_name: bookerData.lastName,
+          email: bookerData.email,
+          phone: bookerData.phone
+        },
+        item_details: [
+          {
+            id: 'FLIGHT',
+            name: `Flight ${flightDetails.route}`,
+            price: priceBreakdown.flightTicket,
+            quantity: 1
+          }
+        ]
+      };
+      
+      // Ensure item_details is defined
+      if (!paymentData.item_details) {
+        paymentData.item_details = [];
+      }
+      
+      if (priceBreakdown.travelInsurance > 0 && paymentData.item_details) {
+        paymentData.item_details.push({
+          id: 'INSURANCE',
+          name: 'Travel Insurance',
+          price: priceBreakdown.travelInsurance,
+          quantity: 1
+        });
+      }
+      
+      if (priceBreakdown.serviceFee && priceBreakdown.serviceFee > 0 && paymentData.item_details) {
+        paymentData.item_details.push({
+          id: 'SERVICE',
+          name: 'Service Fee',
+          price: priceBreakdown.serviceFee,
+          quantity: 1
+        });
+      }
+      
+      // Ensure the sum of item prices matches the total amount
+      const totalItemsAmount = paymentData.item_details ? paymentData.item_details.reduce(
+        (sum: number, item: { price: number; quantity: number }) => sum + (item.price * item.quantity), 0
+      ) : 0;
+      
+      if (paymentData.item_details && totalItemsAmount !== priceBreakdown.totalPrice) {
+        // Add an adjustment item to make the total match
+        const difference = priceBreakdown.totalPrice - totalItemsAmount;
+        paymentData.item_details.push({
+          id: 'ADJUSTMENT',
+          name: 'Price Adjustment',
+          price: difference,
+          quantity: 1
+        });
+      }
+      
+      // Create transaction in Midtrans
+      const response = await midtransService.createTransaction(paymentData);
+      
+      // Update payment method in context
+      dispatch({
+        type: 'UPDATE_PAYMENT_METHOD',
+        payload: {
+          type: selectedTab === 'qris' ? 'qris' : 'bank-transfer',
+          transactionId: response.transaction_id,
+          orderId: response.order_id,
+          paymentStatus: 'pending'
+        }
+      });
+      
+      // Store the full payment response in context
+      dispatch({
+        type: 'SET_PAYMENT_RESPONSE',
+        payload: response
+      });
+      
+      // Navigate to payment confirmation page
+      router.push(`/payment/confirmation?transaction_id=${response.transaction_id}&order_id=${response.order_id}`);
     } catch (err) {
       setIsLoading(false);
-      setError('An error occurred during payment verification.');
+      console.error('Payment error:', err);
+      
+      // Provide more detailed error message to the user
+      if (err instanceof Error) {
+        // Check if it's a MidtransError with more details
+        if (err.name === 'MidtransError') {
+          const midtransError = err as any; // Type assertion for accessing additional properties
+          
+          // Check if retry is recommended
+          if (midtransError.retry_recommended) {
+            setError(`${midtransError.message} Server Midtrans sedang sibuk. Silakan coba lagi dalam beberapa saat.`);
+            
+            // Set a timer to automatically retry after 5 seconds
+            setTimeout(() => {
+              setError(`${midtransError.message} Server Midtrans sedang sibuk. Mencoba ulang dalam 5 detik...`);
+              
+              // Set another timer for the actual retry
+              setTimeout(() => {
+                setError(null);
+                handleVerifyPayment();
+              }, 5000);
+            }, 1000);
+          } else {
+            setError(`Payment error: ${midtransError.message}`);
+          }
+        } else {
+          setError(err.message);
+        }
+      } else {
+        setError('An error occurred during payment processing. Please try again.');
+      }
     }
   }
   
@@ -79,10 +190,10 @@ export default function Bayar() {
               Bank Transfer
             </button>
             <button 
-              className={`flex-1 py-2 ${selectedTab === 'dana' ? 'bg-blue-600 text-white' : 'bg-gray-200'}`}
-              onClick={() => setSelectedTab('dana')}
+              className={`flex-1 py-2 ${selectedTab === 'qris' ? 'bg-blue-600 text-white' : 'bg-gray-200'}`}
+              onClick={() => setSelectedTab('qris')}
             >
-              DANA
+              QRIS
             </button>
           </div>
           
@@ -122,9 +233,40 @@ export default function Bayar() {
             </div>
           )}
           
-          {selectedTab === 'dana' && (
+          {selectedTab === 'qris' && (
             <div className="p-4 border border-gray-300">
-              <p>Pembayaran melalui DANA</p>
+              <p className="mb-3 font-medium">Pilih E-Wallet</p>
+              <div className="space-y-2">
+                <div 
+                  className={`p-3 border flex items-center ${selectedEwallet === 'gopay' ? 'border-blue-600' : 'border-gray-300'}`}
+                  onClick={() => setSelectedEwallet('gopay')}
+                >
+                  <div className="w-6 h-6 mr-2 flex items-center justify-center border border-gray-400 rounded-full">
+                    {selectedEwallet === 'gopay' && <div className="w-4 h-4 bg-blue-600 rounded-full"></div>}
+                  </div>
+                  <span>GoPay</span>
+                </div>
+                
+                <div 
+                  className={`p-3 border flex items-center ${selectedEwallet === 'shopeepay' ? 'border-blue-600' : 'border-gray-300'}`}
+                  onClick={() => setSelectedEwallet('shopeepay')}
+                >
+                  <div className="w-6 h-6 mr-2 flex items-center justify-center border border-gray-400 rounded-full">
+                    {selectedEwallet === 'shopeepay' && <div className="w-4 h-4 bg-blue-600 rounded-full"></div>}
+                  </div>
+                  <span>ShopeePay</span>
+                </div>
+                
+                <div 
+                  className={`p-3 border flex items-center ${selectedEwallet === 'linkaja' ? 'border-blue-600' : 'border-gray-300'}`}
+                  onClick={() => setSelectedEwallet('linkaja')}
+                >
+                  <div className="w-6 h-6 mr-2 flex items-center justify-center border border-gray-400 rounded-full">
+                    {selectedEwallet === 'linkaja' && <div className="w-4 h-4 bg-blue-600 rounded-full"></div>}
+                  </div>
+                  <span>LinkAja</span>
+                </div>
+              </div>
             </div>
           )}
         </div>
@@ -157,14 +299,18 @@ export default function Bayar() {
             </div>
           </div>
           
-          {/* Virtual Account Info */}
+          {/* Payment Method Info */}
           {selectedTab === 'bank-transfer' && (
             <div className="border border-gray-300 p-4 mb-4">
-              <h3 className="font-semibold mb-2">Nomor Virtual Account {selectedBank}</h3>
-              <div className="bg-gray-100 p-3 text-center mb-2">
-                <span className="font-mono text-xl">8277 0010 1234 5678</span>
-              </div>
-              <p className="text-sm text-gray-600 mb-4">Pembayaran akan diverifikasi otomatis oleh sistem</p>
+              <h3 className="font-semibold mb-2">Virtual Account {selectedBank}</h3>
+              <p className="text-sm text-gray-600 mb-4">Nomor virtual account akan diberikan setelah Anda mengklik tombol di bawah</p>
+            </div>
+          )}
+          
+          {selectedTab === 'qris' && (
+            <div className="border border-gray-300 p-4 mb-4">
+              <h3 className="font-semibold mb-2">QRIS - {selectedEwallet === 'gopay' ? 'GoPay' : selectedEwallet === 'shopeepay' ? 'ShopeePay' : 'LinkAja'}</h3>
+              <p className="text-sm text-gray-600 mb-4">Kode QR untuk pembayaran akan diberikan setelah Anda mengklik tombol di bawah</p>
             </div>
           )}
           
@@ -174,7 +320,7 @@ export default function Bayar() {
             onClick={handleVerifyPayment}
             disabled={isLoading}
           >
-            {isLoading ? 'Memproses...' : 'Saya Sudah Bayar'}
+            {isLoading ? 'Memproses...' : 'Verifikasi Pembayaran'}
           </button>
           
           {error && (
