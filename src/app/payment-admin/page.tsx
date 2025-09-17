@@ -55,6 +55,14 @@ export default function PaymentAdminPage() {
             <div className="mt-4 text-sm text-red-600">
               Current role: <strong>{user?.role || 'Unknown'}</strong>
             </div>
+            <div className="mt-6">
+              <button
+                onClick={() => window.history.back()}
+                className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
+              >
+                Go Back
+              </button>
+            </div>
           </div>
         </div>
       </DashboardLayout>
