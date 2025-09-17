@@ -160,7 +160,7 @@ export default function CreateTransactionPage() {
                 </h3>
                 <ul className="text-yellow-800 space-y-1 text-sm">
                   <li>• Simpan nomor pesanan <strong>{transactionResult.order_number}</strong> untuk tracking</li>
-                  <li>• Anda dapat melacak status transaksi di halaman <a href="/track-order" className="underline hover:text-yellow-900">Track Order</a></li>
+                  <li>• Anda dapat melacak status transaksi di halaman <a href={`/track-order/${transactionResult.order_number}`} className="underline hover:text-yellow-900">Track Order</a></li>
                   <li>• Konfirmasi pembayaran akan dikirim ke email <strong>{transactionResult.email}</strong></li>
                   <li>• Hubungi customer service jika ada kendala dalam proses pembayaran</li>
                 </ul>
@@ -169,7 +169,7 @@ export default function CreateTransactionPage() {
               {/* Action Buttons */}
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <a
-                  href="/track-order"
+                  href={`/track-order/${transactionResult.order_number}`}
                   className="px-6 py-3 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors text-center"
                 >
                   Track Order

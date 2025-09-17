@@ -480,7 +480,7 @@ export default function TransaksiPage() {
                 )}
                 
                 <button
-                  onClick={() => window.open(`/track/${createdTransaction.order_number}`, '_blank')}
+                  onClick={() => window.open(`/track-order/${createdTransaction.order_number}`, '_blank')}
                   className="w-full bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition-colors font-medium"
                 >
                   Track Order
