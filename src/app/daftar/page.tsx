@@ -24,8 +24,7 @@ export default function DaftarPage() {
       router.push('/dashboard');
       
     } catch (error) {
-      console.error('Register failed:', error);
-      
+      // Handle registration errors silently - no console logging for better UX
       if (error instanceof ApiError) {
         // Check for specific error messages first, then status codes
         if (error.message.includes('User already exists') || error.message.includes('already exists')) {
@@ -54,17 +53,23 @@ export default function DaftarPage() {
               }
               break;
             case 500:
-              setError('Server error. Pastikan backend berjalan di localhost:8001');
+              setError('Terjadi gangguan pada sistem. Silakan coba lagi dalam beberapa saat.');
               break;
             case 0:
-              setError('Tidak dapat terhubung ke server. Pastikan backend API berjalan');
+              setError('Tidak dapat terhubung ke server. Periksa koneksi internet Anda.');
               break;
             default:
-              setError(`Registrasi gagal: ${error.message}`);
+              let errorMessage = error.message;
+              if (errorMessage.includes('User already exists')) {
+                errorMessage = 'Email sudah terdaftar';
+              }
+              setError(errorMessage);
           }
         }
       } else {
-        setError('Terjadi kesalahan yang tidak diketahui');
+        // Only log unexpected non-API errors for debugging
+        console.error('Unexpected registration error:', error);
+        setError('Terjadi kesalahan yang tidak diketahui. Silakan coba lagi.');
       }
     } finally {
       setIsLoading(false);
@@ -91,13 +96,18 @@ export default function DaftarPage() {
           {/* Error Message */}
           {error && (
             <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
-              <p className="text-sm text-red-600">{error}</p>
+              <div className="flex items-center">
+                <svg className="w-5 h-5 text-red-500 mr-3" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                </svg>
+                <p className="text-sm text-red-700 font-medium">{error}</p>
+              </div>
               {error.includes('Email sudah terdaftar') && (
-                <p className="text-xs text-red-500 mt-2">
+                <p className="text-xs text-red-600 mt-2 ml-8">
                   Sudah punya akun?{' '}
                   <a 
                     href="/login" 
-                    className="text-blue-600 hover:text-blue-800 underline"
+                    className="text-blue-600 hover:text-blue-800 underline font-medium"
                   >
                     Login di sini
                   </a>

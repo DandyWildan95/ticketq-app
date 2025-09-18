@@ -49,6 +49,7 @@ type AppAction =
   | { type: 'UPDATE_TRAVELER_DATA'; payload: Partial<TravelerData> }
   | { type: 'UPDATE_PAYMENT_METHOD'; payload: PaymentMethod }
   | { type: 'SET_PAYMENT_VERIFIED'; payload: boolean }
+  | { type: 'SET_PAYMENT_RESPONSE'; payload: any }
   | { type: 'RESET_FORM' };
 
 // Reducer function
@@ -80,6 +81,9 @@ function appReducer(state: AppState, action: AppAction): AppState {
     
     case 'SET_PAYMENT_VERIFIED':
       return { ...state, paymentVerified: action.payload };
+    
+    case 'SET_PAYMENT_RESPONSE':
+      return { ...state, paymentResponse: action.payload };
     
     case 'RESET_FORM':
       return initialState;

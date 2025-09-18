@@ -11,34 +11,26 @@ interface HeaderProps {
 
 export default function Header({ currentStep, showTimer = false, timerValue = "00:59:45" }: HeaderProps) {
   return (
-    <header className="bg-primary-blue w-full">
-      {/* Top Header Bar */}
-      <div className="h-16 md:h-[108px] flex items-center justify-between px-2 md:px-4">
-        {/* Left side - Step indicator - Text removed but logic kept */}
-        <div className="text-white text-lg md:text-2xl font-medium">
-          {/* Step indicator text removed - logic preserved for future use */}
-        </div>
-        
-        {/* Center - TiketQ Logo */}
-        <div className="flex-1 flex justify-center">
-          <div className="w-32 md:w-[254.55px] h-12 md:h-[86px] flex items-center justify-center">
+    <header className="w-full">
+      {/* Top Header Bar with Blue Background */}
+      <div className="bg-primary-blue h-10 md:h-12 flex items-center justify-center px-2 md:px-4 relative">
+        {/* TiketQ Logo - Absolutely centered */}
+        <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2">
+          <div className="w-24 md:w-32 h-8 md:h-10 flex items-center justify-center">
             <Image 
               src="/assets/tiketq_logo.webp" 
               alt="TiketQ Logo" 
-              width={254} 
-              height={86} 
+              width={128} 
+              height={40} 
               priority
-              className="h-auto max-h-12 md:max-h-[86px] w-auto drop-shadow-sm"
+              className="h-auto max-h-8 md:max-h-10 w-auto drop-shadow-sm"
             />
           </div>
         </div>
-        
-        {/* Right side - Empty for balance */}
-        <div className="w-32 md:w-[254.55px]"></div>
       </div>
       
-      {/* Navigation Steps */}
-      <div className="h-8 md:h-[40px] flex items-center justify-center">
+      {/* Navigation Steps - Grey Background */}
+      <div className="bg-gray-300 h-8 md:h-[40px] flex items-center justify-center mt-4 md:mt-5">
         <Navigation currentStep={currentStep} />
       </div>
       

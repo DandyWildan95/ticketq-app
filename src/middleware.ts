@@ -44,11 +44,12 @@ export const config = {
     /*
      * Match all request paths except for the ones starting with:
      * - api/auth (authentication API routes)
+     * - api/payment (payment API routes)
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
      * - public folder files
      */
-    '/((?!api/auth|_next/static|_next/image|favicon.ico|public|assets).*)',
+    '/((?!api/auth|api/payment|_next/static|_next/image|favicon.ico|public|assets).*)',
   ],
 };

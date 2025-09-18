@@ -27,11 +27,22 @@ export async function POST(request: NextRequest) {
     });
 
     if (!backendResponse.ok) {
-      const errorText = await backendResponse.text();
-      return NextResponse.json(
-        { error: errorText || 'Authentication failed' },
-        { status: backendResponse.status }
-      );
+      try {
+        // Try to parse as JSON first (backend returns JSON error format)
+        const errorData = await backendResponse.json();
+        const errorMessage = errorData.detail || errorData.message || 'Authentication failed';
+        return NextResponse.json(
+          { error: errorMessage },
+          { status: backendResponse.status }
+        );
+      } catch {
+        // Fall back to text if JSON parsing fails
+        const errorText = await backendResponse.text();
+        return NextResponse.json(
+          { error: errorText || 'Authentication failed' },
+          { status: backendResponse.status }
+        );
+      }
     }
 
     const data = await backendResponse.json();

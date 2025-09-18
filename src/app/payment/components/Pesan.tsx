@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAppContext } from '@/lib/AppContext';
 
 export default function Pesan() {
   const { state, dispatch } = useAppContext();
   const { bookerData, travelerData } = state;
 
+  const [sameAsBooker, setSameAsBooker] = useState(false);
   const [formData, setFormData] = useState({
     booker: {
       firstName: bookerData.firstName,
@@ -38,6 +39,8 @@ export default function Pesan() {
   };
 
   const handleTravelerChange = (field: string, value: string) => {
+    if (sameAsBooker) return; // Don't update traveler data if checkbox is checked
+    
     if (field === 'day' || field === 'month' || field === 'year') {
       setFormData({
         ...formData,
@@ -60,33 +63,57 @@ export default function Pesan() {
     }
   };
 
+  // Update traveler data when sameAsBooker changes
+  useEffect(() => {
+    if (sameAsBooker) {
+      setFormData(prevData => ({
+        ...prevData,
+        traveler: {
+          ...prevData.traveler,
+          firstName: prevData.booker.firstName,
+          lastName: prevData.booker.lastName,
+          email: prevData.booker.email
+        }
+      }));
+    }
+  }, [sameAsBooker, formData.booker]);
+
+  const handleSameAsBookerChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSameAsBooker(e.target.checked);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // For testing purposes, pre-fill with test data if fields are empty
+    const bookerPayload = {
+      firstName: formData.booker.firstName || 'John',
+      lastName: formData.booker.lastName || 'Doe',
+      phone: formData.booker.phone || '081234567890',
+      email: formData.booker.email || 'john.doe@example.com'
+    };
+    
+    const travelerPayload = {
+      title: formData.traveler.title as 'Mr' | 'Mrs' | 'Ms' | 'Dr',
+      firstName: sameAsBooker ? bookerPayload.firstName : (formData.traveler.firstName || 'John'),
+      lastName: sameAsBooker ? bookerPayload.lastName : (formData.traveler.lastName || 'Doe'),
+      dateOfBirth: {
+        day: formData.traveler.dateOfBirth.day || '01',
+        month: formData.traveler.dateOfBirth.month || '01',
+        year: formData.traveler.dateOfBirth.year || '1990'
+      },
+      email: sameAsBooker ? bookerPayload.email : (formData.traveler.email || 'john.doe@example.com')
+    };
     
     // Update context with form data
     dispatch({
       type: 'UPDATE_BOOKER_DATA',
-      payload: {
-        firstName: formData.booker.firstName,
-        lastName: formData.booker.lastName,
-        phone: formData.booker.phone,
-        email: formData.booker.email
-      }
+      payload: bookerPayload
     });
 
     dispatch({
       type: 'UPDATE_TRAVELER_DATA',
-      payload: {
-        title: formData.traveler.title as 'Mr' | 'Mrs' | 'Ms' | 'Dr',
-        firstName: formData.traveler.firstName,
-        lastName: formData.traveler.lastName,
-        dateOfBirth: {
-          day: formData.traveler.dateOfBirth.day,
-          month: formData.traveler.dateOfBirth.month,
-          year: formData.traveler.dateOfBirth.year
-        },
-        email: formData.traveler.email
-      }
+      payload: travelerPayload
     });
 
     // Navigate to next step
@@ -171,8 +198,8 @@ export default function Pesan() {
                   onChange={(e) => handleBookerChange('email', e.target.value)}
                   required
                 />
+                </div>
               </div>
-            </div>
             
             <div className="flex justify-center">
               <button
@@ -190,9 +217,21 @@ export default function Pesan() {
           <h2 className="text-xl font-semibold text-gray-800 mb-4">Data Traveler</h2>
           <div className="bg-gray-50 p-6 rounded-lg">
             <div className="mb-4">
-              <h3 className="text-lg font-medium text-gray-700 mb-2">Person 1</h3>
-              
+              <label className="flex items-center">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                  checked={sameAsBooker}
+                  onChange={handleSameAsBookerChange}
+                />
+                <span className="ml-2 text-sm text-gray-700">Data traveler sama dengan data pemesan</span>
+              </label>
+            </div>
+            {!sameAsBooker && (
               <div className="mb-4">
+                <h3 className="text-lg font-medium text-gray-700 mb-2">Person 1</h3>
+                
+                <div className="mb-4">
                 <label htmlFor="travelerFullName" className="block text-sm font-medium text-gray-700 mb-1">
                   Nama Depan & Tengah ( Jika Ada )
                 </label>
@@ -202,6 +241,7 @@ export default function Pesan() {
                       className="w-full border border-gray-300 rounded-l-md px-2 py-2 focus:ring-blue-500 focus:border-blue-500"
                       value={formData.traveler.title}
                       onChange={(e) => handleTravelerChange('title', e.target.value)}
+                      disabled={sameAsBooker}
                     >
                       <option value="Mr">Mr</option>
                       <option value="Mrs">Mrs</option>
@@ -215,6 +255,7 @@ export default function Pesan() {
                     className="flex-grow border border-gray-300 rounded-r-md px-3 py-2 focus:ring-blue-500 focus:border-blue-500"
                     value={formData.traveler.firstName}
                     onChange={(e) => handleTravelerChange('firstName', e.target.value)}
+                    disabled={sameAsBooker}
                     required
                   />
                 </div>
@@ -230,6 +271,7 @@ export default function Pesan() {
                   className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-blue-500 focus:border-blue-500"
                   value={formData.traveler.lastName}
                   onChange={(e) => handleTravelerChange('lastName', e.target.value)}
+                  disabled={sameAsBooker}
                   required
                 />
               </div>
@@ -245,6 +287,7 @@ export default function Pesan() {
                     className="w-1/3 border border-gray-300 rounded-md px-3 py-2 focus:ring-blue-500 focus:border-blue-500"
                     value={formData.traveler.dateOfBirth.day}
                     onChange={(e) => handleTravelerChange('day', e.target.value)}
+                    disabled={sameAsBooker}
                     required
                     maxLength={2}
                   />
@@ -254,6 +297,7 @@ export default function Pesan() {
                     className="w-1/3 border border-gray-300 rounded-md px-3 py-2 focus:ring-blue-500 focus:border-blue-500"
                     value={formData.traveler.dateOfBirth.month}
                     onChange={(e) => handleTravelerChange('month', e.target.value)}
+                    disabled={sameAsBooker}
                     required
                     maxLength={2}
                   />
@@ -263,6 +307,7 @@ export default function Pesan() {
                     className="w-1/3 border border-gray-300 rounded-md px-3 py-2 focus:ring-blue-500 focus:border-blue-500"
                     value={formData.traveler.dateOfBirth.year}
                     onChange={(e) => handleTravelerChange('year', e.target.value)}
+                    disabled={sameAsBooker}
                     required
                     maxLength={4}
                   />
@@ -279,10 +324,12 @@ export default function Pesan() {
                   className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-blue-500 focus:border-blue-500"
                   value={formData.traveler.email}
                   onChange={(e) => handleTravelerChange('email', e.target.value)}
+                  disabled={sameAsBooker}
                   required
                 />
               </div>
             </div>
+            )}
             
             <div className="flex justify-center">
               <button

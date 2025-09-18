@@ -35,7 +35,7 @@ export interface PriceBreakdown {
 }
 
 export interface PaymentMethod {
-  type: 'bank-transfer' | 'dana';
+  type: 'bank-transfer' | 'dana' | 'qris';
   selectedBank?: 'BCA' | 'Mandiri' | 'BNI';
   transactionId?: string;
   orderId?: string;
@@ -52,6 +52,7 @@ export interface AppState {
   priceBreakdown: PriceBreakdown;
   paymentMethod: PaymentMethod;
   paymentVerified: boolean;
+  paymentResponse?: any; // Store the Midtrans payment response
 }
 
 export interface NavigationStep {

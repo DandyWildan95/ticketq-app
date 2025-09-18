@@ -38,6 +38,7 @@ export interface Transaction {
   payment_gateway: string | null;
   gateway_transaction_id: string | null;
   metadata: Record<string, any>;
+  payment_url?: string;
   created_at: string;
   updated_at: string;
 }
@@ -97,7 +98,6 @@ export interface PaginationParams {
 export interface CreateTransactionRequest {
   email: string;
   transaction_type: string;
-  amount: number;
   currency: string;
   service_type: string;
   items: TransactionItem[];
@@ -107,6 +107,22 @@ export interface CreateTransactionRequest {
   total: number;
   payment_method: string;
   payment_gateway: string;
+  transaction_metadata?: Record<string, any>;
+  payment_metadata?: Record<string, any>;
+}
+
+// Admin-only transaction update interface
+export interface UpdateTransactionRequest {
+  status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'CANCELLED' | 'REFUNDED';
+  payment_method?: string;
+  payment_gateway?: string;
+  gateway_transaction_id?: string;
+  metadata?: Record<string, any>;
+}
+
+// Admin-only order update interface
+export interface UpdateOrderRequest {
+  status: 'DRAFT' | 'CONFIRMED' | 'PAID' | 'CANCELLED' | 'COMPLETED';
   metadata?: Record<string, any>;
 }
 
@@ -158,41 +174,65 @@ export const authApi = {
     formData.append('username', credentials.username);
     formData.append('password', credentials.password);
 
-    const response = await fetch('/api/auth/login', {
-      method: 'POST',
-      body: formData,
-    });
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        body: formData,
+      });
 
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new ApiError(errorData.error || 'Login failed', response.status);
+      if (!response.ok) {
+        const errorData = await response.json();
+        // Create a more specific error without logging to console
+        const errorMessage = errorData.error || 'Login failed';
+        throw new ApiError(errorMessage, response.status);
+      }
+
+      const data: LoginResponse = await response.json();
+      return data;
+    } catch (error) {
+      // If it's already an ApiError, just re-throw it
+      if (error instanceof ApiError) {
+        throw error;
+      }
+      
+      // For network errors or other unexpected errors
+      throw new ApiError('Tidak dapat terhubung ke server', 0);
     }
-
-    const data: LoginResponse = await response.json();
-    return data;
   },
 
   // Register new user using Next.js API route  
   async register(email: string, password: string): Promise<RegisterResponse> {
-    const response = await fetch('/api/auth/register', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ 
-        email, 
-        password, 
-        role: 'user' // Default role for registration
-      }),
-    });
+    try {
+      const response = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ 
+          email, 
+          password, 
+          role: 'user' // Default role for registration
+        }),
+      });
 
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new ApiError(errorData.error || 'Registration failed', response.status);
+      if (!response.ok) {
+        const errorData = await response.json();
+        // Create a more specific error without logging to console
+        const errorMessage = errorData.error || 'Registration failed';
+        throw new ApiError(errorMessage, response.status);
+      }
+
+      const data: RegisterResponse = await response.json();
+      return data;
+    } catch (error) {
+      // If it's already an ApiError, just re-throw it
+      if (error instanceof ApiError) {
+        throw error;
+      }
+      
+      // For network errors or other unexpected errors
+      throw new ApiError('Tidak dapat terhubung ke server', 0);
     }
-
-    const data: RegisterResponse = await response.json();
-    return data;
   },
 
   // Logout using Next.js API route (clears httpOnly cookies)
@@ -290,6 +330,25 @@ export const transactionApi = {
     return data;
   },
 
+  // Create new public transaction (no authentication required)
+  async createPublicTransaction(transactionData: CreateTransactionRequest): Promise<Transaction> {
+    const response = await fetch('/api/transactions/public', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(transactionData),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new ApiError(errorData.error || 'Failed to create transaction', response.status);
+    }
+
+    const data: Transaction = await response.json();
+    return data;
+  },
+
   // Cancel transaction by ID
   async cancelTransaction(id: number): Promise<Transaction> {
     const response = await fetch(`/api/transactions/${id}/cancel`, {
@@ -302,6 +361,25 @@ export const transactionApi = {
     if (!response.ok) {
       const errorData = await response.json();
       throw new ApiError(errorData.error || 'Failed to cancel transaction', response.status);
+    }
+
+    const data: Transaction = await response.json();
+    return data;
+  },
+
+  // Update transaction by ID (Admin only)
+  async updateTransaction(id: number, updateData: UpdateTransactionRequest): Promise<Transaction> {
+    const response = await fetch(`/api/transactions/${id}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(updateData),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new ApiError(errorData.error || 'Failed to update transaction', response.status);
     }
 
     const data: Transaction = await response.json();
@@ -368,6 +446,110 @@ export const orderApi = {
     }
 
     const data: Order = await response.json();
+    return data;
+  },
+
+  // Update order status by ID (Admin only)
+  async updateOrder(id: number, updateData: UpdateOrderRequest): Promise<Order> {
+    const response = await fetch(`/api/orders/${id}/status`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(updateData),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new ApiError(errorData.error || 'Failed to update order', response.status);
+    }
+
+    const data: Order = await response.json();
+    return data;
+  },
+
+  // Get order by order number (Public API - no authentication required)
+  async getPublicOrder(orderNumber: string): Promise<Order> {
+    const response = await fetch(`/api/orders/public/${orderNumber}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new ApiError(errorData.error || 'Failed to fetch order', response.status);
+    }
+
+    const data: Order = await response.json();
+    return data;
+  },
+};
+
+// Gateway response structure for payment confirmation (matches backend curl example)
+export interface GatewayResponse {
+  transaction_id: string;
+  success: boolean;
+  amount: number;
+  currency: string;
+  payment_method: string;
+  metadata: {
+    bank_name?: string;
+    account_number?: string;
+    reference_number: string;
+  };
+}
+
+// Payment confirmation request structure (matches backend curl example)
+export interface PaymentConfirmationRequest {
+  gateway_response: GatewayResponse;
+  token: string;
+}
+
+// Payment confirmation response structure
+export interface PaymentConfirmationResponse {
+  success: boolean;
+  message: string;
+  transaction?: Transaction;
+}
+
+// Payment Admin API
+export const paymentApi = {
+  // Get admin payment token
+  async getAdminToken(): Promise<string> {
+    const response = await fetch('/api/payments/admin/get-token', {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new ApiError(errorData.error || 'Failed to get admin payment token', response.status);
+    }
+
+    const data = await response.json();
+    return data.token;
+  },
+
+  // Confirm payment with gateway response data and token
+  async confirmPayment(orderId: string, confirmationData: PaymentConfirmationRequest): Promise<PaymentConfirmationResponse> {
+    const response = await fetch(`/api/payments/${orderId}/confirm`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(confirmationData),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new ApiError(errorData.error || 'Failed to confirm payment', response.status);
+    }
+
+    const data: PaymentConfirmationResponse = await response.json();
     return data;
   },
 };

@@ -4,18 +4,18 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppContext } from '@/lib/AppContext';
 import { PaymentMethod } from '@/types';
-import { midtransService, MidtransPaymentResponse, MidtransPaymentRequest } from '@/lib/midtransService';
+import { midtransService, MidtransPaymentRequest } from '@/lib/midtransService';
 
 export default function Bayar() {
   const router = useRouter();
   const { state, dispatch } = useAppContext();
   const { bookerData, travelerData, flightDetails, priceBreakdown } = state;
   
-  const [selectedTab, setSelectedTab] = useState<'bank-transfer' | 'dana'>('bank-transfer');
+  const [selectedTab, setSelectedTab] = useState<'bank-transfer' | 'qris'>('bank-transfer');
+  const [selectedEwallet, setSelectedEwallet] = useState<'gopay' | 'shopeepay' | 'linkaja'>('gopay');
   const [selectedBank, setSelectedBank] = useState<'BCA' | 'Mandiri' | 'BNI'>('BCA');
   const [countdown, setCountdown] = useState<number>(600); // 10 minutes in seconds
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [paymentResponse, setPaymentResponse] = useState<MidtransPaymentResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   
   // Format countdown time as MM:SS
@@ -43,90 +43,128 @@ export default function Bayar() {
       setIsLoading(true);
       setError(null);
       
-      // Check if Midtrans is configured
-      const config = await midtransService.getConfig();
-      if (!config.isConfigured) {
-        setError('Payment system is not configured. Please contact support.');
-        setIsLoading(false);
-        return;
-      }
-      
-      // Update payment method in context
-      const paymentMethod: PaymentMethod = {
-        type: selectedTab,
-        selectedBank: selectedTab === 'bank-transfer' ? selectedBank : undefined
-      };
-      
-      dispatch({ type: 'UPDATE_PAYMENT_METHOD', payload: paymentMethod });
-      
       // Generate a unique order ID
       const orderId = midtransService.generateOrderId();
       
-      // Prepare payment data for Midtrans
+      // Create payment request payload
       const paymentData: MidtransPaymentRequest = {
         order_id: orderId,
         amount: priceBreakdown.totalPrice,
-        payment_type: selectedTab === 'bank-transfer' ? 'bank_transfer' : 'dana',
+        payment_type: selectedTab === 'qris' ? 'qris' : 'bank_transfer',
         bank: selectedTab === 'bank-transfer' ? midtransService.formatBankCode(selectedBank) : undefined,
+        acquirer: selectedTab === 'qris' ? selectedEwallet : undefined,
         customer_details: {
-          first_name: travelerData.firstName,
-          last_name: travelerData.lastName,
-          email: travelerData.email || bookerData.email,
+          first_name: bookerData.firstName,
+          last_name: bookerData.lastName,
+          email: bookerData.email,
           phone: bookerData.phone
         },
         item_details: [
           {
-            id: 'FLIGHT-1',
-            name: 'Tiket Pesawat',
+            id: 'FLIGHT',
+            name: `Flight ${flightDetails.route}`,
             price: priceBreakdown.flightTicket,
-            quantity: 1,
-            category: 'Flight'
-          },
-          {
-            id: 'INS-1',
-            name: 'Asuransi Perjalanan',
-            price: priceBreakdown.travelInsurance,
-            quantity: 1,
-            category: 'Insurance'
+            quantity: 1
           }
         ]
       };
       
-      // Add service fee if present
-      if (priceBreakdown.serviceFee && paymentData.item_details) {
+      // Ensure item_details is defined
+      if (!paymentData.item_details) {
+        paymentData.item_details = [];
+      }
+      
+      if (priceBreakdown.travelInsurance > 0 && paymentData.item_details) {
         paymentData.item_details.push({
-          id: 'FEE-1',
-          name: 'Biaya Layanan',
-          price: priceBreakdown.serviceFee,
-          quantity: 1,
-          category: 'Fee'
+          id: 'INSURANCE',
+          name: 'Travel Insurance',
+          price: priceBreakdown.travelInsurance,
+          quantity: 1
         });
       }
       
-      // Create transaction with Midtrans
+      if (priceBreakdown.serviceFee && priceBreakdown.serviceFee > 0 && paymentData.item_details) {
+        paymentData.item_details.push({
+          id: 'SERVICE',
+          name: 'Service Fee',
+          price: priceBreakdown.serviceFee,
+          quantity: 1
+        });
+      }
+      
+      // Ensure the sum of item prices matches the total amount
+      const totalItemsAmount = paymentData.item_details ? paymentData.item_details.reduce(
+        (sum: number, item: { price: number; quantity: number }) => sum + (item.price * item.quantity), 0
+      ) : 0;
+      
+      if (paymentData.item_details && totalItemsAmount !== priceBreakdown.totalPrice) {
+        // Add an adjustment item to make the total match
+        const difference = priceBreakdown.totalPrice - totalItemsAmount;
+        paymentData.item_details.push({
+          id: 'ADJUSTMENT',
+          name: 'Price Adjustment',
+          price: difference,
+          quantity: 1
+        });
+      }
+      
+      // Create transaction in Midtrans
       const response = await midtransService.createTransaction(paymentData);
-      setPaymentResponse(response);
       
-      // Store transaction ID and payment info in context
-      dispatch({ type: 'UPDATE_PAYMENT_METHOD', payload: {
-        ...paymentMethod,
-        transactionId: response.transaction_id,
-        orderId: response.order_id
-      }});
+      // Update payment method in context
+      dispatch({
+        type: 'UPDATE_PAYMENT_METHOD',
+        payload: {
+          type: selectedTab === 'qris' ? 'qris' : 'bank-transfer',
+          transactionId: response.transaction_id,
+          orderId: response.order_id,
+          paymentStatus: 'pending'
+        }
+      });
       
-      // Redirect to payment confirmation page
+      // Store the full payment response in context
+      dispatch({
+        type: 'SET_PAYMENT_RESPONSE',
+        payload: response
+      });
+      
+      // Navigate to payment confirmation page
       router.push(`/payment/confirmation?transaction_id=${response.transaction_id}&order_id=${response.order_id}`);
     } catch (err) {
-      console.error('Payment error:', err);
-      if (err instanceof Error) {
-        setError(err.message || 'Failed to process payment. Please try again.');
-      } else {
-        setError('Failed to process payment. Please try again.');
-      }
-    } finally {
       setIsLoading(false);
+      console.error('Payment error:', err);
+      
+      // Provide more detailed error message to the user
+      if (err instanceof Error) {
+        // Check if it's a MidtransError with more details
+        if (err.name === 'MidtransError') {
+          const midtransError = err as any; // Type assertion for accessing additional properties
+          
+          // Check if retry is recommended
+          if (midtransError.retry_recommended) {
+            setError(`${midtransError.message} Server Midtrans sedang sibuk. Silakan coba lagi dalam beberapa saat.`);
+            
+            // Set a timer to automatically retry after 5 seconds
+            setTimeout(() => {
+              setError(`${midtransError.message} Server Midtrans sedang sibuk. Mencoba ulang dalam 5 detik...`);
+              
+              // Set another timer for the actual retry
+              setTimeout(() => {
+                setError(null);
+                handleVerifyPayment();
+              }, 5000);
+            }, 1000);
+          } else {
+            setError(`Payment error: ${midtransError.message}`);
+          }
+        } else {
+          setError(err.message);
+        }
+      } else {
+        setError('An error occurred during payment processing. Please try again.');
+      }
     }
-  };
+  }
   
   return (
     <div className="max-w-4xl mx-auto bg-white">
@@ -139,184 +177,157 @@ export default function Bayar() {
         <p>Selesaikan Pembayaran dalam {formatCountdown()}</p>
       </div>
       
-      <div className="flex">
-        {/* Left Side - Payment Methods */}
-        <div className="w-1/4 bg-blue-600 text-white p-4">
-          <div 
-            className={`py-3 px-2 cursor-pointer ${selectedTab === 'bank-transfer' ? 'bg-blue-700' : ''}`}
-            onClick={() => setSelectedTab('bank-transfer')}
-          >
-            <span>Bank Transfer</span>
+      <div className="flex flex-col md:flex-row">
+        {/* Payment Methods */}
+        <div className="w-full md:w-1/3 bg-gray-100 p-4">
+          <h2 className="text-lg font-semibold mb-4">Metode Pembayaran</h2>
+          
+          <div className="flex mb-4">
+            <button 
+              className={`flex-1 py-2 ${selectedTab === 'bank-transfer' ? 'bg-blue-600 text-white' : 'bg-gray-200'}`}
+              onClick={() => setSelectedTab('bank-transfer')}
+            >
+              Bank Transfer
+            </button>
+            <button 
+              className={`flex-1 py-2 ${selectedTab === 'qris' ? 'bg-blue-600 text-white' : 'bg-gray-200'}`}
+              onClick={() => setSelectedTab('qris')}
+            >
+              QRIS
+            </button>
           </div>
-          <div 
-            className={`py-3 px-2 cursor-pointer ${selectedTab === 'dana' ? 'bg-blue-700' : ''}`}
-            onClick={() => setSelectedTab('dana')}
-          >
-            <span>Dana</span>
-          </div>
-        </div>
-        
-        {/* Middle - Payment Details */}
-        <div className="w-1/2 p-6 border-r">
+          
           {selectedTab === 'bank-transfer' && (
             <div>
-              <h2 className="text-xl font-semibold text-gray-800 mb-4">Bank Transfer</h2>
-              <p className="mb-4">Pilih Rekening Tujuan</p>
-              
-              <div className="space-y-4">
-                <label className="flex items-center border rounded-md p-3 cursor-pointer">
-                  <input 
-                    type="radio" 
-                    name="bank" 
-                    value="BCA" 
-                    checked={selectedBank === 'BCA'}
-                    onChange={() => setSelectedBank('BCA')}
-                    className="mr-3"
-                  />
-                  <span className="text-gray-800">Transfer BCA</span>
-                  <div className="ml-auto">
-                    <div className="w-4 h-4 rounded-full bg-orange-500"></div>
+              <div className="mb-4">
+                <div 
+                  className={`p-3 border mb-2 flex items-center ${selectedBank === 'BCA' ? 'border-blue-600' : 'border-gray-300'}`}
+                  onClick={() => setSelectedBank('BCA')}
+                >
+                  <div className="w-6 h-6 mr-2 flex items-center justify-center border border-gray-400 rounded-full">
+                    {selectedBank === 'BCA' && <div className="w-4 h-4 bg-blue-600 rounded-full"></div>}
                   </div>
-                </label>
+                  <span>Bank BCA</span>
+                </div>
                 
-                <label className="flex items-center border rounded-md p-3 cursor-pointer">
-                  <input 
-                    type="radio" 
-                    name="bank" 
-                    value="Mandiri" 
-                    checked={selectedBank === 'Mandiri'}
-                    onChange={() => setSelectedBank('Mandiri')}
-                    className="mr-3"
-                  />
-                  <span className="text-gray-800">Transfer Mandiri</span>
-                </label>
+                <div 
+                  className={`p-3 border mb-2 flex items-center ${selectedBank === 'Mandiri' ? 'border-blue-600' : 'border-gray-300'}`}
+                  onClick={() => setSelectedBank('Mandiri')}
+                >
+                  <div className="w-6 h-6 mr-2 flex items-center justify-center border border-gray-400 rounded-full">
+                    {selectedBank === 'Mandiri' && <div className="w-4 h-4 bg-blue-600 rounded-full"></div>}
+                  </div>
+                  <span>Bank Mandiri</span>
+                </div>
                 
-                <label className="flex items-center border rounded-md p-3 cursor-pointer">
-                  <input 
-                    type="radio" 
-                    name="bank" 
-                    value="BNI" 
-                    checked={selectedBank === 'BNI'}
-                    onChange={() => setSelectedBank('BNI')}
-                    className="mr-3"
-                  />
-                  <span className="text-gray-800">Transfer BNI</span>
-                </label>
-              </div>
-              
-              {/* Price Breakdown */}
-              <div className="mt-8">
-                <h2 className="text-xl font-semibold text-gray-800 mb-4">Rincian Harga</h2>
-                <div className="bg-gray-50 p-4 rounded-lg">
-                  <div className="mb-4">
-                    <h3 className="text-lg font-medium text-gray-800 mb-2">Harga yang Anda bayar</h3>
-                    <p className="text-xl font-bold text-orange-500">Rp {formatCurrency(priceBreakdown.totalPrice)}</p>
+                <div 
+                  className={`p-3 border mb-2 flex items-center ${selectedBank === 'BNI' ? 'border-blue-600' : 'border-gray-300'}`}
+                  onClick={() => setSelectedBank('BNI')}
+                >
+                  <div className="w-6 h-6 mr-2 flex items-center justify-center border border-gray-400 rounded-full">
+                    {selectedBank === 'BNI' && <div className="w-4 h-4 bg-blue-600 rounded-full"></div>}
                   </div>
-                  
-                  <div className="space-y-2">
-                    <div className="flex justify-between">
-                      <p className="text-base">Tiket Pesawat x1</p>
-                      <p className="text-base font-medium">Rp {formatCurrency(priceBreakdown.flightTicket)}</p>
-                    </div>
-                    <div className="flex justify-between">
-                      <p className="text-base">+ Asuransi Perjalanan</p>
-                      <p className="text-base font-medium">Rp {formatCurrency(priceBreakdown.travelInsurance)}</p>
-                    </div>
-                    {priceBreakdown.serviceFee && (
-                      <div className="flex justify-between">
-                        <p className="text-base">+ Biaya Layanan</p>
-                        <p className="text-base font-medium">Rp {formatCurrency(priceBreakdown.serviceFee)}</p>
-                      </div>
-                    )}
-                  </div>
+                  <span>Bank BNI</span>
                 </div>
               </div>
             </div>
           )}
           
-          {selectedTab === 'dana' && (
-            <div>
-              <h2 className="text-xl font-semibold text-gray-800 mb-4">Dana</h2>
-              <p className="text-gray-600">Pembayaran menggunakan Dana akan segera tersedia.</p>
+          {selectedTab === 'qris' && (
+            <div className="p-4 border border-gray-300">
+              <p className="mb-3 font-medium">Pilih E-Wallet</p>
+              <div className="space-y-2">
+                <div 
+                  className={`p-3 border flex items-center ${selectedEwallet === 'gopay' ? 'border-blue-600' : 'border-gray-300'}`}
+                  onClick={() => setSelectedEwallet('gopay')}
+                >
+                  <div className="w-6 h-6 mr-2 flex items-center justify-center border border-gray-400 rounded-full">
+                    {selectedEwallet === 'gopay' && <div className="w-4 h-4 bg-blue-600 rounded-full"></div>}
+                  </div>
+                  <span>GoPay</span>
+                </div>
+                
+                <div 
+                  className={`p-3 border flex items-center ${selectedEwallet === 'shopeepay' ? 'border-blue-600' : 'border-gray-300'}`}
+                  onClick={() => setSelectedEwallet('shopeepay')}
+                >
+                  <div className="w-6 h-6 mr-2 flex items-center justify-center border border-gray-400 rounded-full">
+                    {selectedEwallet === 'shopeepay' && <div className="w-4 h-4 bg-blue-600 rounded-full"></div>}
+                  </div>
+                  <span>ShopeePay</span>
+                </div>
+                
+                <div 
+                  className={`p-3 border flex items-center ${selectedEwallet === 'linkaja' ? 'border-blue-600' : 'border-gray-300'}`}
+                  onClick={() => setSelectedEwallet('linkaja')}
+                >
+                  <div className="w-6 h-6 mr-2 flex items-center justify-center border border-gray-400 rounded-full">
+                    {selectedEwallet === 'linkaja' && <div className="w-4 h-4 bg-blue-600 rounded-full"></div>}
+                  </div>
+                  <span>LinkAja</span>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+        
+        {/* Payment Details */}
+        <div className="w-full md:w-2/3 p-4">
+          <h2 className="text-lg font-semibold mb-4">Detail Pembayaran</h2>
+          
+          <div className="border border-gray-300 p-4 mb-4">
+            <h3 className="font-semibold mb-2">Ringkasan Harga</h3>
+            <div className="flex justify-between mb-2">
+              <span>Tiket Pesawat</span>
+              <span>Rp {formatCurrency(priceBreakdown.flightTicket)}</span>
+            </div>
+            {priceBreakdown.travelInsurance > 0 && (
+              <div className="flex justify-between mb-2">
+                <span>Asuransi Perjalanan</span>
+                <span>Rp {formatCurrency(priceBreakdown.travelInsurance)}</span>
+              </div>
+            )}
+            {(priceBreakdown.serviceFee ?? 0) > 0 && (
+              <div className="flex justify-between mb-2">
+                <span>Biaya Layanan</span>
+                <span>Rp {formatCurrency(priceBreakdown.serviceFee || 0)}</span>
+              </div>
+            )}
+            <div className="border-t border-gray-300 mt-2 pt-2 flex justify-between font-semibold">
+              <span>Total</span>
+              <span>Rp {formatCurrency(priceBreakdown.totalPrice)}</span>
+            </div>
+          </div>
+          
+          {/* Payment Method Info */}
+          {selectedTab === 'bank-transfer' && (
+            <div className="border border-gray-300 p-4 mb-4">
+              <h3 className="font-semibold mb-2">Virtual Account {selectedBank}</h3>
+              <p className="text-sm text-gray-600 mb-4">Nomor virtual account akan diberikan setelah Anda mengklik tombol di bawah</p>
             </div>
           )}
           
-          {/* Error Message */}
+          {selectedTab === 'qris' && (
+            <div className="border border-gray-300 p-4 mb-4">
+              <h3 className="font-semibold mb-2">QRIS - {selectedEwallet === 'gopay' ? 'GoPay' : selectedEwallet === 'shopeepay' ? 'ShopeePay' : 'LinkAja'}</h3>
+              <p className="text-sm text-gray-600 mb-4">Kode QR untuk pembayaran akan diberikan setelah Anda mengklik tombol di bawah</p>
+            </div>
+          )}
+          
+          {/* Payment Button */}
+          <button
+            className="w-full bg-blue-600 text-white py-3 rounded-md font-semibold"
+            onClick={handleVerifyPayment}
+            disabled={isLoading}
+          >
+            {isLoading ? 'Memproses...' : 'Verifikasi Pembayaran'}
+          </button>
+          
           {error && (
             <div className="mt-4 p-3 bg-red-100 text-red-700 rounded-md">
               {error}
             </div>
           )}
-          
-          {/* Verify Payment Button */}
-          <div className="flex justify-center mt-8">
-            <button
-              onClick={handleVerifyPayment}
-              disabled={isLoading}
-              className={`${isLoading ? 'bg-gray-400 cursor-not-allowed' : 'bg-orange-500 hover:bg-orange-600'} text-white px-8 py-3 rounded-md text-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2`}
-            >
-              {isLoading ? 'Memproses...' : 'Verifikasi Pembayaran'}
-            </button>
-          </div>
-        </div>
-        
-        {/* Right Side - Order Details */}
-        <div className="w-1/4 p-4 bg-gray-50">
-          <div className="mb-4 text-right">
-            <p className="text-sm text-gray-600">No Pesanan - {flightDetails.orderNumber || '00001'}</p>
-          </div>
-          
-          <div className="mb-6">
-            <h3 className="text-sm font-medium text-gray-600 mb-1">Penerbangan</h3>
-            <p className="text-base font-medium">{flightDetails.date || '14 August 2023'}</p>
-            <p className="text-base font-medium">{flightDetails.route || 'Batam (BTH) - Jakarta (CGK)'}</p>
-          </div>
-          
-          <div className="mb-6">
-            <h3 className="text-sm font-medium text-gray-600 mb-1">Data Penumpang</h3>
-            <p className="text-base font-medium">{travelerData.title}. {travelerData.firstName} {travelerData.lastName}</p>
-            <p className="text-sm text-gray-600">Adult</p>
-          </div>
-        </div>
-      </div>
-      
-      {/* Footer */}
-      <div className="mt-12 pt-6 border-t border-gray-200">
-        <div className="grid grid-cols-3 gap-8">
-          <div>
-            <h3 className="text-sm font-semibold mb-2">Contact Us</h3>
-            <ul className="text-xs space-y-1 text-gray-600">
-              <li>Customer Service</li>
-              <li>Help Center</li>
-              <li>Feedback Form Web</li>
-            </ul>
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold mb-2">About Us</h3>
-            <ul className="text-xs space-y-1 text-gray-600">
-              <li>About TiketQ</li>
-              <li>How to Book</li>
-              <li>Payments and Refunds</li>
-            </ul>
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold mb-2">Get The App</h3>
-            <ul className="text-xs space-y-1 text-gray-600">
-              <li>Android App</li>
-              <li>iPhone App</li>
-            </ul>
-          </div>
-        </div>
-        
-        <div className="flex justify-center space-x-4 mt-6">
-          <div className="w-6 h-6 rounded-full bg-gray-300 flex items-center justify-center">f</div>
-          <div className="w-6 h-6 rounded-full bg-gray-300 flex items-center justify-center">t</div>
-          <div className="w-6 h-6 rounded-full bg-gray-300 flex items-center justify-center">i</div>
-        </div>
-        
-        <div className="text-center text-xs text-gray-500 mt-4">
-          <p>© 2018 TiketQcom Travel Pte. Ltd. All rights reserved</p>
-          <p>PT. TIKETQ | Batam, Indonesia</p>
         </div>
       </div>
     </div>
