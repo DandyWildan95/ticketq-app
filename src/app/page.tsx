@@ -1,9 +1,5 @@
-import React from 'react'
+import BookingFlow from '@/components/payment/BookingFlow';
 
-const page = () => {
-  return (
-    <div>page</div>
-  )
+export default function Home() {
+  return <BookingFlow />;
 }
-
-export default page
