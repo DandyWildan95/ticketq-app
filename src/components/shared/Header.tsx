@@ -30,14 +30,14 @@ export default function Header({ currentStep, showTimer = false, timerValue = "0
       </div>
       
       {/* Navigation Steps - Grey Background */}
-      <div className="bg-gray-300 h-8 md:h-[40px] flex items-center justify-center mt-4 md:mt-5">
+      <div className="bg-gray-300 h-10 md:h-[40px] flex items-center justify-center mt-2 md:mt-5 overflow-x-auto">
         <Navigation currentStep={currentStep} />
       </div>
       
       {/* Timer Bar (only for payment steps) */}
       {showTimer && (
         <div className="h-12 md:h-[68px] bg-blue-opacity border border-gray-border flex items-center justify-center px-2">
-          <div className="text-orange-accent text-lg md:text-3xl font-normal text-center">
+          <div className="text-orange-accent text-base sm:text-lg md:text-3xl font-normal text-center">
             Selesaikan Pembayaran dalam {timerValue}
           </div>
         </div>

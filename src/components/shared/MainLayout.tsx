@@ -13,9 +13,9 @@ export default function MainLayout({ children, currentStep }: MainLayoutProps) {
   const showTimer = currentStep.startsWith('pembayaran') && currentStep !== 'pembayaran-6';
   
   return (
-    <div className="min-h-screen flex flex-col bg-gray-300">
+    <div className="min-h-screen flex flex-col bg-gray-300 overflow-x-hidden">
       <Header currentStep={currentStep} showTimer={showTimer} />
-      <main className="flex-1 bg-gray-300">
+      <main className="flex-1 bg-gray-300 w-full px-4 sm:px-6 md:px-8">
         {children}
       </main>
       <Footer />

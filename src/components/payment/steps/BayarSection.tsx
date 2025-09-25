@@ -1,9 +1,46 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { BookingData, PriceData, PaymentMethod } from '../../../types/booking';
 import { formatCurrency } from '../../../utils/currency';
 import { getBankDetails } from '../../../utils/bankDetails';
+import Footer from '../../shared/Footer';
+
+// Custom hook for payment timer
+const usePaymentTimer = (initialTime: number = 3600) => { // 1 hour in seconds
+  const [timeLeft, setTimeLeft] = useState(initialTime);
+  const [isActive, setIsActive] = useState(true);
+
+  useEffect(() => {
+    if (!isActive || timeLeft <= 0) return;
+
+    const timer = setInterval(() => {
+      setTimeLeft((time) => {
+        if (time <= 1) {
+          setIsActive(false);
+          return 0;
+        }
+        return time - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [isActive, timeLeft]);
+
+  const formatTime = (seconds: number): string => {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const resetTimer = () => {
+    setTimeLeft(initialTime);
+    setIsActive(true);
+  };
+
+  return { timeLeft, isActive, formatTime, resetTimer };
+};
 
 interface BayarSectionProps {
   bookingData: BookingData;
@@ -22,7 +59,6 @@ interface BayarSectionProps {
   onProcessingChange: (processing: boolean) => void;
   onFileUpload: (file: File | null) => void;
   onDragActiveChange: (active: boolean) => void;
-  renderFooter: () => React.ReactNode;
 }
 
 const BayarSection: React.FC<BayarSectionProps> = ({
@@ -41,9 +77,9 @@ const BayarSection: React.FC<BayarSectionProps> = ({
   onPhoneNumberChange,
   onProcessingChange,
   onFileUpload,
-  onDragActiveChange,
-  renderFooter
+  onDragActiveChange
 }) => {
+  const { timeLeft, isActive, formatTime, resetTimer } = usePaymentTimer(3600); // 1 hour timer
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -76,11 +112,11 @@ const BayarSection: React.FC<BayarSectionProps> = ({
     return (
       <div className="min-h-screen bg-white">
         {/* Header */}
-        <div className="text-white py-4" style={{backgroundColor: '#4267B2'}}>
-          <div className="max-w-6xl mx-auto px-6">
+        <div className="text-white py-6 shadow-lg" style={{backgroundColor: '#4267B2'}}>
+          <div className="max-w-6xl mx-auto px-4 sm:px-6">
             <div className="text-center">
-              <h1 className="text-2xl font-bold mb-2 text-white">TiketQ</h1>
-              <div className="text-sm text-white">
+              <h1 className="text-3xl font-bold mb-3 text-white tracking-tight">TiketQ</h1>
+              <div className="text-sm text-white font-medium">
                 <span className="text-white">Pesan</span> <span className="text-white">-</span> <span className="text-white">Review</span> <span className="text-white">-</span> <span className="font-semibold text-white">Pembayaran</span> <span className="text-white">-</span> <span className="text-white">E-Tiket</span>
               </div>
             </div>
@@ -89,14 +125,17 @@ const BayarSection: React.FC<BayarSectionProps> = ({
 
         {/* Timer Bar */}
         <div className="bg-orange-500 text-white py-2">
-          <div className="max-w-6xl mx-auto px-6 text-center">
-            <span className="text-sm font-medium">Selesaikan Pembayaran dalam 00:59:45</span>
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 text-center">
+            <span className="text-xs sm:text-sm font-medium">
+              Selesaikan Pembayaran dalam {formatTime(timeLeft)}
+              {!isActive && <span className="block text-red-200 font-bold">WAKTU HABIS!</span>}
+            </span>
           </div>
         </div>
 
-        <div className="flex">
-          {/* Sidebar */}
-          <div className="w-48 bg-gray-100 p-4">
+        <div className="flex flex-col md:flex-row">
+          {/* Sidebar - Hidden on mobile, shown as tabs instead */}
+          <div className="hidden md:block md:w-48 bg-gray-100 p-4">
             <div className="space-y-2">
               <div className="p-3 rounded font-medium bg-blue-600 text-white">
                 Bank Transfer
@@ -110,8 +149,18 @@ const BayarSection: React.FC<BayarSectionProps> = ({
             </div>
           </div>
 
+          {/* Mobile Tabs - Shown only on mobile */}
+          <div className="md:hidden bg-gray-100 p-2 overflow-x-auto">
+            <div className="flex space-x-2 min-w-max">
+              {/* Add mobile tabs here */}
+              <button className="px-3 py-2 bg-white rounded-md text-sm font-medium">Bank Transfer</button>
+              <button className="px-3 py-2 bg-gray-200 rounded-md text-sm font-medium">Credit Card</button>
+              <button className="px-3 py-2 bg-gray-200 rounded-md text-sm font-medium">E-Wallet</button>
+            </div>
+          </div>
+
           {/* Main Content */}
-          <div className="flex-1 bg-white p-6">
+          <div className="flex-1 p-3 sm:p-4 md:p-6">
             <div className="max-w-4xl mx-auto">
               <div className="flex justify-between mb-6">
                 <div>
@@ -198,8 +247,6 @@ const BayarSection: React.FC<BayarSectionProps> = ({
             </div>
           </div>
         </div>
-        
-        {renderFooter()}
       </div>
     );
   }
@@ -211,11 +258,11 @@ const BayarSection: React.FC<BayarSectionProps> = ({
     return (
       <div className="min-h-screen bg-white">
         {/* Header */}
-        <div className="text-white py-4" style={{backgroundColor: '#4267B2'}}>
+        <div className="text-white py-6 shadow-lg" style={{backgroundColor: '#4267B2'}}>
           <div className="max-w-6xl mx-auto px-6">
             <div className="text-center">
-              <h1 className="text-2xl font-bold mb-2 text-white">TiketQ</h1>
-              <div className="text-sm text-white">
+              <h1 className="text-3xl font-bold mb-3 text-white tracking-tight">TiketQ</h1>
+              <div className="text-sm text-white font-medium">
                 <span className="text-white">Pesan</span> <span className="text-white">-</span> <span className="text-white">Review</span> <span className="text-white">-</span> <span className="font-semibold text-white">Pembayaran</span> <span className="text-white">-</span> <span className="text-white">E-Tiket</span>
               </div>
             </div>
@@ -320,8 +367,6 @@ const BayarSection: React.FC<BayarSectionProps> = ({
             </div>
           </div>
         </div>
-        
-        {renderFooter()}
       </div>
     );
   }
@@ -331,11 +376,11 @@ const BayarSection: React.FC<BayarSectionProps> = ({
     return (
       <div className="min-h-screen bg-white">
         {/* Header */}
-        <div className="text-white py-4" style={{backgroundColor: '#4267B2'}}>
+        <div className="text-white py-6 shadow-lg" style={{backgroundColor: '#4267B2'}}>
           <div className="max-w-6xl mx-auto px-6">
             <div className="text-center">
-              <h1 className="text-2xl font-bold mb-2 text-white">TiketQ</h1>
-              <div className="text-sm text-white">
+              <h1 className="text-3xl font-bold mb-3 text-white tracking-tight">TiketQ</h1>
+              <div className="text-sm text-white font-medium">
                 <span className="text-white">Pesan</span> <span className="text-white">-</span> <span className="text-white">Review</span> <span className="text-white">-</span> <span className="font-semibold text-white">Pembayaran</span> <span className="text-white">-</span> <span className="text-white">E-Tiket</span>
               </div>
             </div>
@@ -476,8 +521,6 @@ const BayarSection: React.FC<BayarSectionProps> = ({
             </div>
           </div>
         </div>
-        
-        {renderFooter()}
       </div>
     );
   }
@@ -487,11 +530,11 @@ const BayarSection: React.FC<BayarSectionProps> = ({
     return (
       <div className="min-h-screen bg-white">
         {/* Header */}
-        <div className="text-white py-4" style={{backgroundColor: '#4267B2'}}>
+        <div className="text-white py-6 shadow-lg" style={{backgroundColor: '#4267B2'}}>
           <div className="max-w-6xl mx-auto px-6">
             <div className="text-center">
-              <h1 className="text-2xl font-bold mb-2 text-white">TiketQ</h1>
-              <div className="text-sm text-white">
+              <h1 className="text-3xl font-bold mb-3 text-white tracking-tight">TiketQ</h1>
+              <div className="text-sm text-white font-medium">
                 <span className="text-white">Pesan</span> <span className="text-white">-</span> <span className="text-white">Review</span> <span className="text-white">-</span> <span className="font-semibold text-white">Pembayaran</span> <span className="text-white">-</span> <span className="text-white">E-Tiket</span>
               </div>
             </div>
@@ -639,8 +682,8 @@ const BayarSection: React.FC<BayarSectionProps> = ({
             </div>
           </div>
         </div>
-        
-        {renderFooter()}
+
+        <Footer />
       </div>
     );
   }
@@ -650,11 +693,11 @@ const BayarSection: React.FC<BayarSectionProps> = ({
     return (
       <div className="min-h-screen bg-white">
         {/* Header */}
-        <div className="text-white py-4" style={{backgroundColor: '#4267B2'}}>
+        <div className="text-white py-6 shadow-lg" style={{backgroundColor: '#4267B2'}}>
           <div className="max-w-6xl mx-auto px-6">
             <div className="text-center">
-              <h1 className="text-2xl font-bold mb-2 text-white">TiketQ</h1>
-              <div className="text-sm text-white">
+              <h1 className="text-3xl font-bold mb-3 text-white tracking-tight">TiketQ</h1>
+              <div className="text-sm text-white font-medium">
                 <span className="text-white">Pesan</span> <span className="text-white">-</span> <span className="text-white">Review</span> <span className="text-white">-</span> <span className="text-white">Pembayaran</span> <span className="text-white">-</span> <span className="font-semibold text-white">E-Tiket</span>
               </div>
             </div>
@@ -718,8 +761,8 @@ const BayarSection: React.FC<BayarSectionProps> = ({
             </div>
           </div>
         </div>
-        
-        {renderFooter()}
+
+        <Footer />
       </div>
     );
   }
@@ -729,12 +772,12 @@ const BayarSection: React.FC<BayarSectionProps> = ({
     return (
       <div className="min-h-screen bg-white">
         {/* Header */}
-        <div className="text-white py-4" style={{backgroundColor: '#4267B2'}}>
+        <div className="text-white py-6 shadow-lg" style={{backgroundColor: '#4267B2'}}>
           <div className="max-w-6xl mx-auto px-6">
             <div className="text-center">
-              <h1 className="text-2xl font-bold mb-2 text-white">TiketQ</h1>
-              <div className="text-sm text-white">
-                <span className="text-white">Pesan</span> <span className="text-white">-</span> <span className="text-white">Review</span> <span className="text-white">-</span> <span className="font-semibold text-white">Pembayaran</span> <span className="text-white">-</span> <span className="text-white">E-Tiket</span>
+              <h1 className="text-3xl font-bold mb-3 text-white tracking-tight">TiketQ</h1>
+              <div className="text-sm text-white font-medium">
+                <span className="text-white">Pesan</span> <span className="text-white">-</span> <span className="text-white">Review</span> <span className="text-white">-</span> <span className="text-white">Pembayaran</span> <span className="text-white">-</span> <span className="font-semibold text-white">E-Tiket</span>
               </div>
             </div>
           </div>
@@ -795,8 +838,8 @@ const BayarSection: React.FC<BayarSectionProps> = ({
             </div>
           </div>
         </div>
-        
-        {renderFooter()}
+
+        <Footer />
       </div>
     );
   }

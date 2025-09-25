@@ -90,7 +90,6 @@ const BookingFlow: React.FC = () => {
           bookingData={bookingData}
           onBookingDataChange={setBookingData}
           onStepChange={setCurrentStep}
-          renderFooter={renderFooter}
         />
       );
     }
@@ -102,7 +101,6 @@ const BookingFlow: React.FC = () => {
           bookingData={bookingData}
           priceData={priceData}
           onStepChange={setCurrentStep}
-          renderFooter={renderFooter}
         />
       );
     }
@@ -127,7 +125,6 @@ const BookingFlow: React.FC = () => {
           onProcessingChange={setIsProcessing}
           onFileUpload={setUploadedFile}
           onDragActiveChange={setDragActive}
-          renderFooter={renderFooter}
         />
       );
     }
@@ -159,7 +156,6 @@ const BookingFlow: React.FC = () => {
         bookingData={bookingData}
         onBookingDataChange={setBookingData}
         onStepChange={setCurrentStep}
-        renderFooter={renderFooter}
       />
     );
   };
@@ -167,6 +163,7 @@ const BookingFlow: React.FC = () => {
   return (
     <div>
       {renderCurrentStep()}
+      {renderFooter()}
     </div>
   );
 };

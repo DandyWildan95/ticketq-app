@@ -28,11 +28,11 @@ const WaitingVerificationSection: React.FC<WaitingVerificationSectionProps> = ({
   return (
     <div className="min-h-screen bg-white">
       {/* Header */}
-      <div className="text-white py-4" style={{backgroundColor: '#4267B2'}}>
+      <div className="text-white py-6 shadow-lg" style={{backgroundColor: '#4267B2'}}>
         <div className="max-w-6xl mx-auto px-6">
           <div className="text-center">
-            <h1 className="text-2xl font-bold mb-2 text-white">TiketQ</h1>
-            <div className="text-sm text-white">
+            <h1 className="text-3xl font-bold mb-3 text-white tracking-tight">TiketQ</h1>
+            <div className="text-sm text-white font-medium">
               <span className="text-white">Pesan</span> <span className="text-white">-</span> <span className="text-white">Review</span> <span className="text-white">-</span> <span className="font-semibold text-white">Pembayaran</span> <span className="text-white">-</span> <span className="text-white">E-Tiket</span>
             </div>
           </div>
